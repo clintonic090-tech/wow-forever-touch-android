@@ -1,0 +1,96 @@
+# WoW Forever Touch — Universal Android Edition
+
+Play **World of Warcraft: Forever** natively on **Snapdragon 8-series Android phones, tablets, and foldables** — with **no PC streaming**, and your choice of **Touchscreen Spell Deck**, **Controller / Gamepad**, **External Keyboard & Mouse**, or **Hybrid** controls.
+
+This app runs Blizzard's own **Windows ARM64** client directly on your phone's ARM CPU using **Proton 11 ARM64EC**, **DXVK 2.4.1**, and patched **Mesa Turnip Vulkan drivers** (bundling both Adreno 740/750 and Turnip v32 for Snapdragon 8 Elite / Adreno 8xx), paired with a built-in **Universal Multi-Touch MMO Spell Deck**.
+
+> **Unofficial free & open-source community project (GPL-3.0).** Not affiliated with or endorsed by Blizzard Entertainment. Requires your own Battle.net account with WoW Forever access. This repository contains **zero** Blizzard game files.
+
+---
+
+## Features
+
+### Play Your Way — 4 Built-In Control Modes
+Pick your style right on the launcher (`Controls:` menu) — the app automatically configures WoW's `Config.wtf`, mouse pointer capture, and screen layout for you:
+- **Touchscreen (Spell Deck)** *(default)*: Forces PC mode (`GamePadEnable "0"`), visible mouse cursor, direct tap-to-click (`TAP`) or trackpad (`PAD`) toggle, long-press right-click, and the full customizable multi-touch MMO spell deck — no controller needed.
+- **Controller (Gamepad)**: Automatically enables WoW's native controller UI (`GamePadEnable "1"`, `InputDeviceInterfaceStyle "1"`) in clean fullscreen for **Backbone, GameSir, Razer Kishi, Xbox, and PlayStation** controllers.
+- **Keyboard & Mouse**: Clean fullscreen PC mode (`GamePadEnable "0"`) with automatic USB-C / Bluetooth mouse pointer capture, hardware keyboard passthrough, and zero on-screen clutter (great for phone stands, tablets, or Samsung DeX / external monitors).
+- **Controller + Touch Helper (Hybrid)**: Keeps native WoW gamepad support enabled (`GamePadEnable "1"`) while giving you an optional toggleable touch spell deck for extra keybinds, bags, chat, and direct menu taps.
+
+### Adaptive Touch Controls for Every Android Phone
+- **Portrait Split Mode (Standard Phones & Foldables):**
+  - Top display renders crisp widescreen WoW cleanly **below your phone's camera punch-hole cutout** (`16:9` exact fit on tall 20:9/21:9 phones, or `50/50` on foldables/tablets).
+  - Bottom half becomes a dedicated **Multi-Touch Spell & Movement Deck** — no fingers blocking the game!
+- **Landscape MMO Overlay Mode (Standard Phones Turned Sideways):**
+  - Rotate any bar phone (Galaxy S23/S24/S25, OnePlus, RedMagic, Poco, etc.) into landscape for **100% fullscreen edge-to-edge WoW** with adjustable-opacity floating thumb controls anchored to the bottom-left and bottom-right corners.
+  - The center screen stays completely open for direct taps, looting, quest text, and menus.
+- **Foldable Flex Mode Support:**
+  - Automatically detects horizontal hardware hinges (`androidx.window` `FoldingFeature`) on foldables like the Samsung Galaxy Z Fold series, Pixel Fold, and OnePlus Open so controls never sit on the crease.
+- **Zero Controller Required:**
+  - Automatically configures WoW into **PC Mouse & Keyboard Mode** (`GamePadEnable "0"`, `InputDeviceInterfaceStyle "0"`, `HardwareCursor "0"`) with a visible mouse cursor, direct tap-to-click (`TAP`) or trackpad glide (`PAD`) toggle on the top bar, long-press right-click, and a quick `ENT` button for menus.
+- **36 Customizable Touch Spell Icons (3 Bars × 12 Slots):**
+  - Includes **`Bar 1-=`** generic preset + all **9 WoW class presets** (Warrior, Mage, Paladin, Hunter, Rogue, Priest, Shaman, Warlock, Druid).
+  - **1-Tap Class Ability Quick-Picker**: Tap the **Edit** pencil on the bar, tap any spell tile, pick your ability from your class catalog, and match its keybind (`1`–`=`, `Q/E/R/F`, `F1`–`F12`, `Shift`/`Ctrl`/`Alt`) to your exact in-game WoW Action Bar in seconds!
+  - **Simultaneous Multi-Touch**: Run with your left thumb on the 8-way virtual joystick (`W/S` + `Q/E` strafe or `A/D` turn) while casting spells and rotating the camera with your right thumb.
+  - **Direct Blizzard CDN Installer & Updater**: Download the ARM64 client directly over Wi-Fi or point the app to an existing PC/Mac `WoW Forever` folder (`.build.info` + `Data/`).
+
+---
+
+## Supported Devices
+
+| Device Class | Chipset / GPU | Notes |
+| :--- | :--- | :--- |
+| Samsung Galaxy S25 / Z Fold 7 / OnePlus 13 / RedMagic 10-11 / Odin Portal | Snapdragon 8 Elite (Adreno 830/840) | Supported via bundled Turnip v32 driver + Samsung UBWC tuning |
+| Samsung Galaxy S24 Ultra / Z Fold 6 / OnePlus 12 / Legion Y700 Gen 3 | Snapdragon 8 Gen 3 (Adreno 750) | Defaults to 900p |
+| Samsung Galaxy S23 / Z Fold 5 / AYN Odin 2 / Thor / Retroid Pocket 6 | Snapdragon 8 Gen 2 (Adreno 740) | Defaults to 1080p |
+| Poco F7 / Snapdragon 8s Gen 4 / 8 Gen 5 phones | Adreno 825 / 829 | Supported via bundled Adreno 8xx driver |
+
+**Requirements:**
+- Snapdragon 8-series Android device (Adreno 740, 750, or 8xx; non-Adreno GPUs like MediaTek/Exynos/Tensor/Mali are not supported by Turnip)
+- Android 10 or newer (64-bit `arm64-v8a`)
+- ~60 GB free storage for WoW game data (internal storage or SD card) + ~4 GB internal storage for the app & Proton prefix
+
+---
+
+## Quick Start
+
+1. Download **`WoW-Forever-Touch.apk`** from the [Releases](../../releases) page and install it on your phone.
+2. Open **WoW Forever Touch** and grant **All files access** when prompted.
+3. Tap **Download & Install** (downloads ~250 MB client + indexes from Blizzard's CDN; world data streams as you play) or **Locate Existing Files** if you copied `.build.info` and `Data/` from a PC/Mac.
+4. Pick your **Controls** mode (`Touch`, `Controller`, `KB & Mouse`, or `Hybrid`). For Touch/Hybrid, pick your **Layout** (`AUTO`, `SPLIT`, `OVERLAY`, or `CLEAN`), pick your **Class** (or `Bar 1-=`), and optionally tap **Customize Spell Deck** to preview and tune your buttons before launching.
+5. Configure **Password login** or **Browser login**, then tap **PLAY WORLD OF WARCRAFT**.
+
+### Switching from ConsolePort / Controller Setups
+If you previously played with the **ConsolePort** addon installed, tap **AddOns** on the Character Select screen and uncheck **ConsolePort** so WoW's clean PC `1–=` action bars appear and match your touch spell deck.
+
+---
+
+## Building From Source
+
+Requirements: **JDK 17 or 21** and the **Android SDK** (`platforms;android-36`, `build-tools;35.0.0` or `36.x`).
+
+### macOS / Linux
+```bash
+tools/fetch_components.sh            # Downloads & SHA-256 verifies Proton, DXVK & Turnip (~130 MB)
+./gradlew assembleModernRelease      # Output: app/build/outputs/apk/modern/release/app-modern-release.apk
+./gradlew testModernDebugUnitTest
+```
+
+### Windows (PowerShell)
+```powershell
+.\tools\fetch_components.ps1         # Downloads & SHA-256 verifies Proton, DXVK & Turnip (~130 MB)
+.\gradlew.bat assembleModernRelease  # Output: app\build\outputs\apk\modern\release\app-modern-release.apk
+```
+
+Release builds automatically sign with `app/keystores/keystore.properties` if present, or fall back to the local debug key. Pushing a `v*` tag (or running the **Build Universal APK** workflow in GitHub Actions) builds and publishes `WoW-Forever-Touch.apk` automatically.
+
+---
+
+## Credits & License
+
+Built on [**jaredgei/wow-forever-android**](https://github.com/jaredgei/wow-forever-android) (GPL-3.0), which builds on:
+- [**GameNative**](https://github.com/utkarshdalal/GameNative), [**Pluvia**](https://github.com/oxters168/Pluvia), [**Winlator**](https://github.com/brunodev85/winlator), and [**Bionic Vulkan wrapper**](https://github.com/leegao/bionic-vulkan-wrapper)
+- **Proton 11 ARM64EC** ([The412Banner/proton-wine](https://github.com/The412Banner/proton-wine)), **DXVK 2.4.1 aarch64** ([doitsujin/dxvk](https://github.com/doitsujin/dxvk)), and **Mesa Turnip** (Adreno 740/750 & [arusiasotto/wow-forever-a840](https://github.com/arusiasotto/wow-forever-a840) Turnip v32 for Adreno 8xx)
+- [**Wine**](https://www.winehq.org/), [**Mesa**](https://mesa3d.org/), [**FEX-Emu**](https://github.com/FEX-Emu/FEX), [**box64**](https://github.com/ptitSeb/box64), and [**PulseAudio**](https://www.freedesktop.org/wiki/Software/PulseAudio/)
+
+Licensed under **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES).
