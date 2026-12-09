@@ -53,6 +53,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -497,6 +498,7 @@ fun XServerScreen(
     var touchStickyShift by remember { mutableStateOf(false) }
     var touchStickyCtrl by remember { mutableStateOf(false) }
     var touchStickyAlt by remember { mutableStateOf(false) }
+    var displayZoom by remember { mutableFloatStateOf(1.0f) }
     val updateTouchDeckConfig: (TouchDeckConfig) -> Unit = { updated ->
         touchDeckConfig = updated
         TouchDeckStore.save(context, updated)
@@ -1819,6 +1821,21 @@ fun XServerScreen(
         touchLastInputFeedback = if (nextMode) "Top: Direct Tap" else "Top: Trackpad"
         touchLastInputTick++
     }
+    val cycleDisplayZoom: () -> Unit = {
+        val nextZoom = when {
+            displayZoom < 1.5f -> 2.5f
+            displayZoom < 3.0f -> 3.5f
+            else -> 1.0f
+        }
+        displayZoom = nextZoom
+        val renderer = xServerView?.renderer
+        when (renderer) {
+            is VulkanRenderer -> renderer.setMagnifierZoom(nextZoom)
+            is GLRenderer -> renderer.setMagnifierZoom(nextZoom)
+        }
+        touchLastInputFeedback = if (nextZoom > 1.05f) "Zoom ${nextZoom}x (Tap to reset)" else "Zoom 1x"
+        touchLastInputTick++
+    }
     val toggleTouchModifier: (SpellModifier) -> Unit = { mod ->
         when (mod) {
             SpellModifier.SHIFT -> {
@@ -2810,6 +2827,7 @@ fun XServerScreen(
                     config = touchDeckConfig,
                     isEditMode = touchDeckEditMode,
                     directTouchMode = isTouchscreenModeActive,
+                    displayZoom = displayZoom,
                     lastInputFeedback = touchLastInputFeedback,
                     stickyShift = touchStickyShift,
                     stickyCtrl = touchStickyCtrl,
@@ -2825,6 +2843,7 @@ fun XServerScreen(
                         touchLastInputFeedback = if (nextFish) "Fishing Mode ON" else "Combat Deck ON"
                         touchLastInputTick++
                     },
+                    onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
                     onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
@@ -2871,7 +2890,9 @@ fun XServerScreen(
                     config = touchDeckConfig,
                     controller = touchX11Controller,
                     directTouchMode = isTouchscreenModeActive,
+                    displayZoom = displayZoom,
                     lastInputFeedback = touchLastInputFeedback,
+                    onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onExitFishingMode = {
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = false))
@@ -2892,6 +2913,7 @@ fun XServerScreen(
                     controller = touchX11Controller,
                     isEditMode = touchDeckEditMode,
                     directTouchMode = isTouchscreenModeActive,
+                    displayZoom = displayZoom,
                     lastInputFeedback = touchLastInputFeedback,
                     stickyShift = touchStickyShift,
                     stickyCtrl = touchStickyCtrl,
@@ -2904,6 +2926,7 @@ fun XServerScreen(
                         touchLastInputFeedback = "Fishing Mode ON"
                         touchLastInputTick++
                     },
+                    onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
                     onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
@@ -2920,22 +2943,47 @@ fun XServerScreen(
         }
 
         if (touchDeckConfig.usesTouchControls && !touchDeckSessionVisible && !showQuickMenu) {
-            Surface(
-                onClick = { touchDeckSessionVisible = true },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                color = androidx.compose.ui.graphics.Color(0xCC121A28),
-                border = BorderStroke(1.dp, WowGold.copy(alpha = 0.75f)),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(12.dp),
             ) {
-                Text(
-                    text = "SPELL DECK",
-                    color = WowGold,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                )
+                Surface(
+                    onClick = cycleDisplayZoom,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    color = androidx.compose.ui.graphics.Color(0xCC121A28),
+                    border = BorderStroke(
+                        1.dp,
+                        if (displayZoom > 1.05f) androidx.compose.ui.graphics.Color(0xFFFBBF24) else WowGold.copy(alpha = 0.55f),
+                    ),
+                ) {
+                    Text(
+                        text = when {
+                            displayZoom >= 3.0f -> "ZOOM 3.5x"
+                            displayZoom > 1.05f -> "ZOOM 2.5x"
+                            else -> "ZOOM"
+                        },
+                        color = if (displayZoom > 1.05f) androidx.compose.ui.graphics.Color(0xFFFBBF24) else WowGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    )
+                }
+                Surface(
+                    onClick = { touchDeckSessionVisible = true },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    color = androidx.compose.ui.graphics.Color(0xCC121A28),
+                    border = BorderStroke(1.dp, WowGold.copy(alpha = 0.75f)),
+                ) {
+                    Text(
+                        text = "SPELL DECK",
+                        color = WowGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
             }
         }
 

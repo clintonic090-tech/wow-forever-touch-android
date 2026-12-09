@@ -373,7 +373,9 @@ fun BoxScope.LandscapeOverlayFishingDeck(
     config: TouchDeckConfig,
     controller: TouchX11Controller,
     directTouchMode: Boolean,
+    displayZoom: Float,
     lastInputFeedback: String?,
+    onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onExitFishingMode: () -> Unit,
     onShowKeyboard: () -> Unit,
@@ -438,6 +440,16 @@ fun BoxScope.LandscapeOverlayFishingDeck(
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 )
             }
+            DeckChip(
+                label = when {
+                    displayZoom >= 3.0f -> "3.5x"
+                    displayZoom > 1.05f -> "2.5x"
+                    else -> "ZOOM"
+                },
+                active = displayZoom > 1.05f,
+                activeColor = FishAmber,
+                onClick = onCycleZoom,
+            )
             DeckChip(
                 label = if (directTouchMode) "TAP" else "PAD",
                 active = directTouchMode,

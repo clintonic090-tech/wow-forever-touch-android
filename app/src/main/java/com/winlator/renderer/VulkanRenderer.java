@@ -323,6 +323,28 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
 
     private void updateTransform() {
         if (nativeHandle == 0) return;
+        float zoom = Math.max(1.0f, magnifierZoom);
+        if (zoom > 1.01f && surfaceWidth > 0 && surfaceHeight > 0) {
+            float baseScale = Math.min(
+                (float) surfaceWidth / (float) xServer.screenInfo.width,
+                (float) surfaceHeight / (float) xServer.screenInfo.height
+            );
+            float scale = baseScale * zoom;
+            float sceneScaleX = (xServer.screenInfo.width * scale) / surfaceWidth;
+            float sceneScaleY = (xServer.screenInfo.height * scale) / surfaceHeight;
+            float sceneOffsetX = (xServer.screenInfo.width - xServer.screenInfo.width * sceneScaleX) * 0.5f;
+            float sceneOffsetY = (xServer.screenInfo.height - xServer.screenInfo.height * sceneScaleY) * 0.5f;
+            nativeSetTransform(nativeHandle, sceneOffsetX, sceneOffsetY, sceneScaleX, sceneScaleY);
+
+            int dstW = Math.round(xServer.screenInfo.width * scale);
+            int dstH = Math.round(xServer.screenInfo.height * scale);
+            nativeScanoutSetDst(nativeHandle,
+                Math.round((surfaceWidth - dstW) * 0.5f),
+                Math.round((surfaceHeight - dstH) * 0.5f),
+                dstW,
+                dstH);
+            return;
+        }
         if (fullscreen || outputScalingMode == SCALE_STRETCH) {
             nativeSetTransform(nativeHandle, 0, 0, 1.0f, 1.0f);
             nativeScanoutSetDst(nativeHandle,
@@ -799,6 +821,7 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
     // take visible effect when content is routed through the textured-quad path.
     private boolean computeEffectsRequireCompositor() {
         return frameGenEnabled
+            || magnifierZoom > 1.01f
             || pendingEffectId != EFFECT_NONE
             || pendingEffectMask != 0
             || pendingBrightness != 0.0f
@@ -935,7 +958,20 @@ public class VulkanRenderer implements WindowManager.OnWindowModificationListene
     public void toggleFullscreen() { fullscreen = !fullscreen; synchronized (lock) { updateTransform(); } xServerView.queueEvent(this::updateScene); }
     public void setScreenOffsetYRelativeToCursor(boolean b) { screenOffsetYRelativeToCursor = b; synchronized (lock) { updateTransform(); } }
     public boolean isScreenOffsetYRelativeToCursor() { return screenOffsetYRelativeToCursor; }
-    public void setMagnifierZoom(float zoom) { magnifierZoom = zoom; }
+    public void setMagnifierZoom(float zoom) {
+        float clamped = Math.max(1.0f, Math.min(4.0f, zoom));
+        synchronized (lock) {
+            magnifierZoom = clamped;
+            boolean wasRequireCompositor = effectsRequireCompositor;
+            effectsRequireCompositor = computeEffectsRequireCompositor();
+            if (nativeMode && wasRequireCompositor != effectsRequireCompositor) {
+                if (effectsRequireCompositor) tearDownScanout();
+                else establishScanout();
+            }
+            updateTransform();
+        }
+        xServerView.queueEvent(this::updateScene);
+    }
     public float getMagnifierZoom() { return magnifierZoom; }
     public void setUnviewableWMClasses(String... classes) { this.unviewableWMClasses = classes; }
     private int fpsLimit = 0;

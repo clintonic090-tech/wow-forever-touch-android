@@ -37,8 +37,8 @@ Walk up to any river or lake and tap **`FISH`** on the control bar (or pick **`F
   - The center screen stays completely open for direct taps, looting, quest text, and menus.
 - **Foldable Flex Mode Support:**
   - Automatically detects horizontal hardware hinges (`androidx.window` `FoldingFeature`) on foldables like the Samsung Galaxy Z Fold series, Pixel Fold, and OnePlus Open so controls never sit on the crease.
-- **Zero Controller Required:**
-  - Automatically configures WoW into **PC Mouse & Keyboard Mode** (`GamePadEnable "0"`, `InputDeviceInterfaceStyle "0"`, `HardwareCursor "0"`) with a visible mouse cursor, direct tap-to-click (`TAP`) or trackpad glide (`PAD`) toggle on the top bar, long-press right-click, and a quick `ENT` button for menus.
+- **Zero Controller Required & Hardware Screen Zoom:**
+  - Automatically configures WoW into **PC Mouse & Keyboard Mode** (`GamePadEnable "0"`, `InputDeviceInterfaceStyle "0"`, `HardwareCursor "0"`) with a visible mouse cursor, direct tap-to-click (`TAP`) or trackpad glide (`PAD`) toggle, **1-tap `ZOOM` (`1× → 2.5× → 3.5×`) Vulkan hardware magnifier** for reading login dialogs, CAPTCHAs, quest text, or tiny UI elements right above the keyboard, long-press right-click, and a quick `ENT` button for menus.
 - **36 Customizable Touch Spell Icons (3 Bars × 12 Slots):**
   - Includes **`Bar 1-=`** generic preset + all **9 WoW class presets** (Warrior, Mage, Paladin, Hunter, Rogue, Priest, Shaman, Warlock, Druid).
   - **1-Tap Class Ability Quick-Picker**: Tap the **Edit** pencil on the bar, tap any spell tile, pick your ability from your class catalog, and match its keybind (`1`–`=`, `Q/E/R/F`, `F1`–`F12`, `Shift`/`Ctrl`/`Alt`) to your exact in-game WoW Action Bar in seconds!

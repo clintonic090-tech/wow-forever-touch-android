@@ -106,6 +106,7 @@ fun TouchControlDividerBar(
     config: TouchDeckConfig,
     isEditMode: Boolean,
     directTouchMode: Boolean,
+    displayZoom: Float,
     lastInputFeedback: String?,
     stickyShift: Boolean,
     stickyCtrl: Boolean,
@@ -115,6 +116,7 @@ fun TouchControlDividerBar(
     onSelectClassClick: () -> Unit,
     onSelectBarPage: (Int) -> Unit,
     onToggleFishingMode: () -> Unit,
+    onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
     onToggleEditMode: () -> Unit,
@@ -123,7 +125,14 @@ fun TouchControlDividerBar(
     onToggleFullscreen: () -> Unit,
     onOpenQuickMenu: () -> Unit,
 ) {
-    Row(
+    val zoomLabel = when {
+        displayZoom >= 3.0f -> "3.5x"
+        displayZoom > 1.05f -> "2.5x"
+        else -> "ZOOM"
+    }
+    val zoomActive = displayZoom > 1.05f
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
@@ -134,76 +143,165 @@ fun TouchControlDividerBar(
             )
             .border(BorderStroke(0.75.dp, DeckBorderGold.copy(alpha = 0.55f)))
             .padding(horizontal = 6.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        ClassPresetPill(config.selectedClass, onSelectClassClick)
+        val isCompactPortrait = maxWidth < 520.dp
 
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            DeckChip(
-                label = if (config.fishingModeActive) "FISH ON" else "FISH",
-                active = config.fishingModeActive,
-                activeColor = Color(0xFF38BDF8),
-                onClick = onToggleFishingMode,
-            )
-
-            if (!config.fishingModeActive) {
-                TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
+        if (isCompactPortrait) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    ClassPresetPill(config.selectedClass, onSelectClassClick)
                     DeckChip(
-                        label = label,
-                        active = config.activeBarPage == idx,
-                        activeColor = WowGold,
-                        onClick = { onSelectBarPage(idx) },
+                        label = if (config.fishingModeActive) "FISH ON" else "FISH",
+                        active = config.fishingModeActive,
+                        activeColor = Color(0xFF38BDF8),
+                        onClick = onToggleFishingMode,
                     )
+                    Spacer(modifier = Modifier.weight(1f))
+                    BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode)
+                    BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard)
+                    BarIconButton(Icons.Default.Tune, "Deck Settings", false, onOpenDeckSettings)
+                    BarIconButton(Icons.Default.Fullscreen, "Hide Deck", false, onToggleFullscreen)
+                    BarIconButton(Icons.Default.Menu, "Game Menu", false, onOpenQuickMenu)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DeckChip(
+                        label = zoomLabel,
+                        active = zoomActive,
+                        activeColor = Color(0xFFFBBF24),
+                        onClick = onCycleZoom,
+                    )
+                    DeckChip(
+                        label = if (directTouchMode) "TAP" else "PAD",
+                        active = directTouchMode,
+                        activeColor = Color(0xFF34D399),
+                        onClick = onToggleTouchMode,
+                    )
+                    if (!config.fishingModeActive) {
+                        TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
+                            val compactLabel = when (idx) {
+                                0 -> "B1"
+                                1 -> "B2"
+                                else -> "UTIL"
+                            }
+                            DeckChip(
+                                label = compactLabel,
+                                active = config.activeBarPage == idx,
+                                activeColor = WowGold,
+                                onClick = { onSelectBarPage(idx) },
+                            )
+                        }
+                        DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
+                        DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
+                        DeckChip("ALT", stickyAlt, Color(0xFF34D399)) { onToggleModifier(SpellModifier.ALT) }
+                    }
+                    if (!lastInputFeedback.isNullOrBlank()) {
+                        Text(
+                            text = lastInputFeedback,
+                            color = Color(0xFFFDE68A),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
                 }
             }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                ClassPresetPill(config.selectedClass, onSelectClassClick)
 
-            Spacer(modifier = Modifier.width(3.dp))
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    DeckChip(
+                        label = if (config.fishingModeActive) "FISH ON" else "FISH",
+                        active = config.fishingModeActive,
+                        activeColor = Color(0xFF38BDF8),
+                        onClick = onToggleFishingMode,
+                    )
 
-            DeckChip(
-                label = if (directTouchMode) "TAP" else "PAD",
-                active = directTouchMode,
-                activeColor = Color(0xFF34D399),
-                onClick = onToggleTouchMode,
-            )
+                    if (!config.fishingModeActive) {
+                        TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
+                            DeckChip(
+                                label = label,
+                                active = config.activeBarPage == idx,
+                                activeColor = WowGold,
+                                onClick = { onSelectBarPage(idx) },
+                            )
+                        }
+                    }
 
-            if (!config.fishingModeActive) {
-                DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
-                DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
-                DeckChip("ALT", stickyAlt, Color(0xFF34D399)) { onToggleModifier(SpellModifier.ALT) }
-            }
+                    Spacer(modifier = Modifier.width(3.dp))
 
-            if (!lastInputFeedback.isNullOrBlank()) {
-                Text(
-                    text = lastInputFeedback,
-                    color = Color(0xFFFDE68A),
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            } else if (alignedToHinge) {
-                Text(
-                    text = "FLEX",
-                    color = WowGold.copy(alpha = 0.75f),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
+                    DeckChip(
+                        label = zoomLabel,
+                        active = zoomActive,
+                        activeColor = Color(0xFFFBBF24),
+                        onClick = onCycleZoom,
+                    )
+
+                    DeckChip(
+                        label = if (directTouchMode) "TAP" else "PAD",
+                        active = directTouchMode,
+                        activeColor = Color(0xFF34D399),
+                        onClick = onToggleTouchMode,
+                    )
+
+                    if (!config.fishingModeActive) {
+                        DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
+                        DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
+                        DeckChip("ALT", stickyAlt, Color(0xFF34D399)) { onToggleModifier(SpellModifier.ALT) }
+                    }
+
+                    if (!lastInputFeedback.isNullOrBlank()) {
+                        Text(
+                            text = lastInputFeedback,
+                            color = Color(0xFFFDE68A),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    } else if (alignedToHinge) {
+                        Text(
+                            text = "FLEX",
+                            color = WowGold.copy(alpha = 0.75f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                }
+
+                BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode)
+                BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard)
+                BarIconButton(Icons.Default.Tune, "Deck Settings", false, onOpenDeckSettings)
+                BarIconButton(Icons.Default.Fullscreen, "Hide Deck", false, onToggleFullscreen)
+                BarIconButton(Icons.Default.Menu, "Game Menu", false, onOpenQuickMenu)
             }
         }
-
-        BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode)
-        BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard)
-        BarIconButton(Icons.Default.Tune, "Deck Settings", false, onOpenDeckSettings)
-        BarIconButton(Icons.Default.Fullscreen, "Hide Deck", false, onToggleFullscreen)
-        BarIconButton(Icons.Default.Menu, "Game Menu", false, onOpenQuickMenu)
     }
 }
 
@@ -378,6 +476,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     controller: TouchX11Controller,
     isEditMode: Boolean,
     directTouchMode: Boolean,
+    displayZoom: Float,
     lastInputFeedback: String?,
     stickyShift: Boolean,
     stickyCtrl: Boolean,
@@ -385,6 +484,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     onConfigChange: (TouchDeckConfig) -> Unit,
     onSelectClassClick: () -> Unit,
     onToggleFishingMode: () -> Unit,
+    onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
     onToggleEditMode: () -> Unit,
@@ -429,6 +529,16 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                     onConfigChange(config.copy(activeBarPage = idx))
                 }
             }
+            DeckChip(
+                label = when {
+                    displayZoom >= 3.0f -> "3.5x"
+                    displayZoom > 1.05f -> "2.5x"
+                    else -> "ZOOM"
+                },
+                active = displayZoom > 1.05f,
+                activeColor = Color(0xFFFBBF24),
+                onClick = onCycleZoom,
+            )
             DeckChip(if (directTouchMode) "TAP" else "PAD", directTouchMode, Color(0xFF34D399), onToggleTouchMode)
             DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
             DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }

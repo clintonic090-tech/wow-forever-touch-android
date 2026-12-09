@@ -3,7 +3,9 @@ package app.gamenative.ui.screen.wow.auth
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
+import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -13,7 +15,10 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,9 +66,20 @@ internal fun BattleNetWebDialog(
     var origin by remember(url) { mutableStateOf(BrowserAuthUrl.displayOrigin(url) ?: "Battle.net") }
     val webView = remember(url) {
         WebView(context).apply {
+            val view = this
+            CookieManager.getInstance().apply {
+                setAcceptCookie(true)
+                setAcceptThirdPartyCookies(view, true)
+            }
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
+                databaseEnabled = true
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                setSupportZoom(true)
+                builtInZoomControls = true
+                displayZoomControls = false
                 allowFileAccess = false
                 allowContentAccess = false
                 @Suppress("DEPRECATION")
@@ -77,6 +93,7 @@ internal fun BattleNetWebDialog(
                 @Suppress("DEPRECATION")
                 saveFormData = false
             }
+            webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 private fun fail(view: WebView, message: String) {
                     view.stopLoading()
@@ -103,7 +120,10 @@ internal fun BattleNetWebDialog(
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    if (!request.isForMainFrame) return !request.url.scheme.equals("https", ignoreCase = true)
+                    if (!request.isForMainFrame) {
+                        val scheme = request.url.scheme?.lowercase()
+                        return scheme != "https" && scheme != "about" && scheme != "blob" && scheme != "data"
+                    }
                     return navigate(view, request.url.toString())
                 }
 
@@ -159,8 +179,20 @@ internal fun BattleNetWebDialog(
             cancelCallback()
         }
     }
-    Dialog(onDismissRequest = cancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+    Dialog(
+        onDismissRequest = cancel,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding(),
+        ) {
             Column {
                 Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(origin, modifier = Modifier.weight(1f))

@@ -154,6 +154,7 @@ fun TouchDeckPreviewOverlay(
                     config = config,
                     isEditMode = isEditMode,
                     directTouchMode = true,
+                    displayZoom = 1.0f,
                     lastInputFeedback = null,
                     stickyShift = stickyShift,
                     stickyCtrl = stickyCtrl,
@@ -168,6 +169,7 @@ fun TouchDeckPreviewOverlay(
                         onConfigChange(config.copy(fishingModeActive = next))
                         lastEvent = if (next) "Fishing Mode ON (F9 Cast/Reel)" else "Combat Spell Deck ON"
                     },
+                    onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                     onToggleTouchMode = { lastEvent = "Top touch mode toggled (Direct Tap / Trackpad)" },
                     onToggleModifier = { mod ->
                         when (mod) {
@@ -228,7 +230,9 @@ fun TouchDeckPreviewOverlay(
                             config = config,
                             controller = controller,
                             directTouchMode = true,
+                            displayZoom = 1.0f,
                             lastInputFeedback = null,
+                            onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                             onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
                             onExitFishingMode = {
                                 onConfigChange(config.copy(fishingModeActive = false))
@@ -245,6 +249,7 @@ fun TouchDeckPreviewOverlay(
                             controller = controller,
                             isEditMode = isEditMode,
                             directTouchMode = true,
+                            displayZoom = 1.0f,
                             lastInputFeedback = null,
                             stickyShift = stickyShift,
                             stickyCtrl = stickyCtrl,
@@ -256,6 +261,7 @@ fun TouchDeckPreviewOverlay(
                                 onConfigChange(config.copy(fishingModeActive = true))
                                 lastEvent = "Fishing Mode ON (F9 Cast/Reel)"
                             },
+                            onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                             onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
                             onToggleModifier = { mod ->
                                 when (mod) {
