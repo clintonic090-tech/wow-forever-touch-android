@@ -60,6 +60,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
     private static final int SEQUENCE_PRESS_MS = 80;
     private static final Byte EFFECTIVE_TOUCH_DISTANCE = 20;
     private float resolutionScale;
+    private float displayZoom = 1.0f;
     private static final int UPDATE_FORM_DELAYED_TIME = 50;
     private boolean touchscreenMouseDisabled = false;
     private boolean isTouchscreenMode = false;
@@ -293,9 +294,35 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         updateXform(w, h, screenInfo.width, screenInfo.height);
     }
 
+    public void setDisplayZoom(float zoom) {
+        float clamped = Math.max(1.0f, Math.min(4.0f, zoom));
+        if (Math.abs(this.displayZoom - clamped) < 0.001f) return;
+        this.displayZoom = clamped;
+        int w = getWidth();
+        int h = getHeight();
+        if (w > 0 && h > 0) {
+            ScreenInfo screenInfo = this.xServer.screenInfo;
+            updateXform(w, h, screenInfo.width, screenInfo.height);
+        }
+    }
+
+    public float getDisplayZoom() {
+        return this.displayZoom;
+    }
+
     private void updateXform(int outerWidth, int outerHeight, int innerWidth, int innerHeight) {
         ViewTransformation viewTransformation = new ViewTransformation();
         viewTransformation.update(outerWidth, outerHeight, innerWidth, innerHeight);
+        float zoom = Math.max(1.0f, this.displayZoom);
+        if (zoom > 1.01f && outerWidth > 0 && outerHeight > 0) {
+            float scale = viewTransformation.aspect * zoom;
+            float invScale = 1.0f / scale;
+            float offsetX = (outerWidth - innerWidth * scale) * 0.5f;
+            float offsetY = (outerHeight - innerHeight * scale) * 0.5f;
+            XForm.makeTranslation(this.xform, -offsetX, -offsetY);
+            XForm.scale(this.xform, invScale, invScale);
+            return;
+        }
         float invAspect = 1.0f / viewTransformation.aspect;
         if (!this.xServer.getRenderer().isFullscreen()) {
             XForm.makeTranslation(this.xform, -viewTransformation.viewOffsetX, -viewTransformation.viewOffsetY);

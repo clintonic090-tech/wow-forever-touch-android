@@ -97,14 +97,82 @@ class IMEInputReceiver(
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
-                if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_DEL) {
-                    xServer.injectKeyPress(com.winlator.xserver.XKeycode.KEY_BKSP, 0)
-                    xServer.injectKeyRelease(com.winlator.xserver.XKeycode.KEY_BKSP)
-                    Timber.v("IMEInputReceiver: Sent backspace from sendKeyEvent")
-                    return true
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    when (event.keyCode) {
+                        KeyEvent.KEYCODE_DEL -> {
+                            ensureGameWindowFocused()
+                            xServer.injectKeyPress(com.winlator.xserver.XKeycode.KEY_BKSP, 0)
+                            xServer.injectKeyRelease(com.winlator.xserver.XKeycode.KEY_BKSP)
+                            Timber.v("IMEInputReceiver: Sent backspace from sendKeyEvent")
+                            return true
+                        }
+                        KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                            ensureGameWindowFocused()
+                            xServer.injectKeyPress(com.winlator.xserver.XKeycode.KEY_ENTER, 0)
+                            xServer.injectKeyRelease(com.winlator.xserver.XKeycode.KEY_ENTER)
+                            Timber.v("IMEInputReceiver: Sent enter from sendKeyEvent")
+                            return true
+                        }
+                        KeyEvent.KEYCODE_TAB -> {
+                            ensureGameWindowFocused()
+                            xServer.injectKeyPress(com.winlator.xserver.XKeycode.KEY_TAB, 0)
+                            xServer.injectKeyRelease(com.winlator.xserver.XKeycode.KEY_TAB)
+                            Timber.v("IMEInputReceiver: Sent tab from sendKeyEvent")
+                            return true
+                        }
+                    }
                 }
                 return super.sendKeyEvent(event)
             }
+
+            override fun performEditorAction(editorAction: Int): Boolean {
+                ensureGameWindowFocused()
+                xServer.injectKeyPress(com.winlator.xserver.XKeycode.KEY_ENTER, 0)
+                xServer.injectKeyRelease(com.winlator.xserver.XKeycode.KEY_ENTER)
+                Timber.v("IMEInputReceiver: Sent enter from performEditorAction($editorAction)")
+                return true
+            }
+        }
+    }
+
+    private fun ensureGameWindowFocused() {
+        try {
+            xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.INPUT_DEVICE).use {
+                val wm = xServer.windowManager
+                val current = wm.focusedWindow
+                if (current != null && current !== wm.rootWindow &&
+                    current.hasEventListenerFor(com.winlator.xserver.events.Event.KEY_PRESS)
+                ) {
+                    return
+                }
+                fun findFocusable(window: com.winlator.xserver.Window): com.winlator.xserver.Window? {
+                    for (i in window.children.indices.reversed()) {
+                        val child = window.children[i]
+                        if (!child.attributes.isMapped()) continue
+                        findFocusable(child)?.let { return it }
+                        if (child.isApplicationWindow() &&
+                            child.hasEventListenerFor(com.winlator.xserver.events.Event.KEY_PRESS)
+                        ) {
+                            return child
+                        }
+                    }
+                    return null
+                }
+                val candidate = findFocusable(wm.rootWindow)
+                if (candidate != null && candidate !== current) {
+                    val parentIsRoot = candidate.parent === wm.rootWindow
+                    wm.setFocus(
+                        candidate,
+                        if (parentIsRoot) {
+                            com.winlator.xserver.WindowManager.FocusRevertTo.POINTER_ROOT
+                        } else {
+                            com.winlator.xserver.WindowManager.FocusRevertTo.PARENT
+                        },
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Timber.w(t, "IMEInputReceiver: focus check failed")
         }
     }
 
@@ -122,6 +190,7 @@ class IMEInputReceiver(
     )
 
     fun typeText(text: CharSequence) {
+        ensureGameWindowFocused()
         var index = 0
         while (index < text.length) {
             val codePoint = Character.codePointAt(text, index)

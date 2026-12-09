@@ -1833,6 +1833,7 @@ fun XServerScreen(
             is VulkanRenderer -> renderer.setMagnifierZoom(nextZoom)
             is GLRenderer -> renderer.setMagnifierZoom(nextZoom)
         }
+        PluviaApp.touchpadView?.setDisplayZoom(nextZoom)
         touchLastInputFeedback = if (nextZoom > 1.05f) "Zoom ${nextZoom}x (Tap to reset)" else "Zoom 1x"
         touchLastInputTick++
     }
@@ -2093,6 +2094,7 @@ fun XServerScreen(
                 }
                 getxServer().renderer = renderer
                 PluviaApp.touchpadView = TouchpadView(context, getxServer(), PrefManager.getBoolean("capture_pointer_on_external_mouse", true))
+                PluviaApp.touchpadView?.setDisplayZoom(displayZoom)
                 PluviaApp.touchpadView?.setMoveCursorToTouchpoint(PrefManager.getBoolean("move_cursor_to_touchpoint", false))
                 if (container.isDisableMouseInput()) {
                     PluviaApp.touchpadView?.setTouchscreenMouseDisabled(true)
@@ -2847,7 +2849,7 @@ fun XServerScreen(
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
                     onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
-                    onShowKeyboard = { showSoftKeyboard(view, "touch_bar_keyboard") },
+                    onShowKeyboard = { imeInputReceiver?.showKeyboard() ?: showSoftKeyboard(view, "touch_bar_keyboard") },
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onToggleFullscreen = {
                         touchDeckEditMode = false
@@ -2899,7 +2901,7 @@ fun XServerScreen(
                         touchLastInputFeedback = "Combat Deck ON"
                         touchLastInputTick++
                     },
-                    onShowKeyboard = { showSoftKeyboard(view, "touch_overlay_keyboard") },
+                    onShowKeyboard = { imeInputReceiver?.showKeyboard() ?: showSoftKeyboard(view, "touch_overlay_keyboard") },
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onHideOverlay = {
                         touchDeckEditMode = false
@@ -2931,7 +2933,7 @@ fun XServerScreen(
                     onToggleModifier = toggleTouchModifier,
                     onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
                     onEditSlotRequested = { touchSlotToEdit = it },
-                    onShowKeyboard = { showSoftKeyboard(view, "touch_overlay_keyboard") },
+                    onShowKeyboard = { imeInputReceiver?.showKeyboard() ?: showSoftKeyboard(view, "touch_overlay_keyboard") },
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onHideOverlay = {
                         touchDeckEditMode = false
