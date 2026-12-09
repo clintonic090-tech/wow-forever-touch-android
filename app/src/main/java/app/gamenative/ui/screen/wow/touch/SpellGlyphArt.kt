@@ -1,4 +1,4 @@
-﻿package app.gamenative.ui.screen.wow.touch
+package app.gamenative.ui.screen.wow.touch
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -84,6 +84,7 @@ fun SpellGlyphIcon(
             SpellGlyph.POTION -> drawPotion(cx, cy, s, highlight, accent, thinStroke)
             SpellGlyph.MOUNT -> drawMount(cx, cy, s, highlight, accent, stroke)
             SpellGlyph.SCROLL -> drawScroll(cx, cy, s, highlight, accent, thinStroke)
+            SpellGlyph.FISH -> drawFishHook(cx, cy, s, highlight, accent, stroke, thinStroke)
         }
     }
 }
@@ -473,4 +474,38 @@ private fun DrawScope.drawScroll(cx: Float, cy: Float, s: Float, hi: Color, ac: 
     drawLine(hi, Offset(cx - s * 0.12f, cy - s * 0.10f), Offset(cx + s * 0.12f, cy - s * 0.10f), stroke.width, StrokeCap.Round)
     drawLine(hi, Offset(cx - s * 0.12f, cy + s * 0.02f), Offset(cx + s * 0.12f, cy + s * 0.02f), stroke.width, StrokeCap.Round)
     drawLine(ac, Offset(cx - s * 0.12f, cy + s * 0.14f), Offset(cx + s * 0.06f, cy + s * 0.14f), stroke.width, StrokeCap.Round)
+}
+
+private fun DrawScope.drawFishHook(
+    cx: Float,
+    cy: Float,
+    s: Float,
+    hi: Color,
+    ac: Color,
+    stroke: Stroke,
+    thinStroke: Stroke,
+) {
+    // Fishing line eyelet at top + curved J-hook + barb + glowing water ripple
+    drawCircle(hi, s * 0.06f, Offset(cx + s * 0.08f, cy - s * 0.30f), style = thinStroke)
+    val hook = Path().apply {
+        moveTo(cx + s * 0.08f, cy - s * 0.24f)
+        lineTo(cx + s * 0.08f, cy + s * 0.12f)
+        cubicTo(
+            cx + s * 0.08f, cy + s * 0.34f,
+            cx - s * 0.24f, cy + s * 0.34f,
+            cx - s * 0.24f, cy + s * 0.10f,
+        )
+        lineTo(cx - s * 0.15f, cy + s * 0.18f)
+    }
+    drawPath(hook, color = hi, style = stroke)
+    // Bobber accent orb
+    drawCircle(ac, s * 0.09f, Offset(cx + s * 0.08f, cy - s * 0.08f))
+    drawCircle(Color.White.copy(alpha = 0.85f), s * 0.04f, Offset(cx + s * 0.05f, cy - s * 0.11f))
+    // Gentle wave arc underneath
+    val wave = Path().apply {
+        moveTo(cx - s * 0.34f, cy + s * 0.34f)
+        quadraticTo(cx - s * 0.16f, cy + s * 0.26f, cx, cy + s * 0.34f)
+        quadraticTo(cx + s * 0.16f, cy + s * 0.42f, cx + s * 0.34f, cy + s * 0.34f)
+    }
+    drawPath(wave, color = ac.copy(alpha = 0.8f), style = thinStroke)
 }

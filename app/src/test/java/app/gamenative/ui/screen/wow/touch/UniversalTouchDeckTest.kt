@@ -188,4 +188,40 @@ class UniversalTouchDeckTest {
         assertTrue(hybrid.enablesGamePad)
         assertTrue(hybrid.suppressesVirtualGamepadOverlay)
     }
+
+    @Test
+    fun fishingDeckActions_dispatchExpectedFunctionKeyChordsToX11() {
+        val sink = RecordingSink()
+        val controller = TouchX11Controller(
+            sink = sink,
+            minTapHoldMs = 0L,
+            clockMs = { 1000L },
+        )
+
+        // Smart Cast / Reel (F9)
+        controller.pressSpellSlot(FishingDeckActions.CAST_OR_REEL)
+        controller.releaseSpellSlot(FishingDeckActions.CAST_OR_REEL.id)
+        assertEquals(listOf("KD:KEY_F9", "KU:KEY_F9"), sink.events)
+
+        // Apply Best Lure (Shift+F9)
+        sink.events.clear()
+        controller.pressSpellSlot(FishingDeckActions.APPLY_LURE)
+        controller.releaseSpellSlot(FishingDeckActions.APPLY_LURE.id)
+        assertEquals(listOf("KD:KEY_SHIFT_L", "KD:KEY_F9", "KU:KEY_F9", "KU:KEY_SHIFT_L"), sink.events)
+
+        // Swap Pole (Shift+F10) & Splash Audio Boost (F12)
+        sink.events.clear()
+        controller.pressSpellSlot(FishingDeckActions.SWAP_POLE)
+        controller.releaseSpellSlot(FishingDeckActions.SWAP_POLE.id)
+        controller.pressSpellSlot(FishingDeckActions.SPLASH_AUDIO)
+        controller.releaseSpellSlot(FishingDeckActions.SPLASH_AUDIO.id)
+        assertEquals(
+            listOf("KD:KEY_SHIFT_L", "KD:KEY_F10", "KU:KEY_F10", "KU:KEY_SHIFT_L", "KD:KEY_F12", "KU:KEY_F12"),
+            sink.events,
+        )
+
+        val defaultConfig = TouchDeckConfig()
+        assertTrue(defaultConfig.installFishingAddon)
+        assertFalse(defaultConfig.fishingModeActive)
+    }
 }

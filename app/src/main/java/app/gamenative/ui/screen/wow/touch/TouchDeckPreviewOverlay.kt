@@ -162,6 +162,12 @@ fun TouchDeckPreviewOverlay(
                     minHeight = with(density) { split.dividerHeightPx.toDp() },
                     onSelectClassClick = { showClassPicker = true },
                     onSelectBarPage = { onConfigChange(config.copy(activeBarPage = it)) },
+                    onToggleFishingMode = {
+                        isEditMode = false
+                        val next = !config.fishingModeActive
+                        onConfigChange(config.copy(fishingModeActive = next))
+                        lastEvent = if (next) "Fishing Mode ON (F9 Cast/Reel)" else "Combat Spell Deck ON"
+                    },
                     onToggleTouchMode = { lastEvent = "Top touch mode toggled (Direct Tap / Trackpad)" },
                     onToggleModifier = { mod ->
                         when (mod) {
@@ -186,14 +192,26 @@ fun TouchDeckPreviewOverlay(
                     onToggleFullscreen = { lastEvent = "Deck collapse toggle" },
                     onOpenQuickMenu = onClose,
                 )
-                SplitBottomSpellDeck(
-                    config = config,
-                    controller = controller,
-                    isEditMode = isEditMode,
-                    onConfigChange = onConfigChange,
-                    onEditSlotRequested = { editingSlot = it },
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                )
+                if (config.fishingModeActive) {
+                    SplitBottomFishingDeck(
+                        config = config,
+                        controller = controller,
+                        onExitFishingMode = {
+                            onConfigChange(config.copy(fishingModeActive = false))
+                            lastEvent = "Combat Spell Deck ON"
+                        },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+                } else {
+                    SplitBottomSpellDeck(
+                        config = config,
+                        controller = controller,
+                        isEditMode = isEditMode,
+                        onConfigChange = onConfigChange,
+                        onEditSlotRequested = { editingSlot = it },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+                }
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -205,42 +223,65 @@ fun TouchDeckPreviewOverlay(
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (presentation == ResolvedTouchPresentation.LANDSCAPE_OVERLAY) {
-                    LandscapeOverlaySpellDeck(
-                        config = config,
-                        controller = controller,
-                        isEditMode = isEditMode,
-                        directTouchMode = true,
-                        lastInputFeedback = null,
-                        stickyShift = stickyShift,
-                        stickyCtrl = stickyCtrl,
-                        stickyAlt = stickyAlt,
-                        onConfigChange = onConfigChange,
-                        onSelectClassClick = { showClassPicker = true },
-                        onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
-                        onToggleModifier = { mod ->
-                            when (mod) {
-                                SpellModifier.SHIFT -> {
-                                    stickyShift = !stickyShift
-                                    controller.setStickyModifier(mod, stickyShift)
+                    if (config.fishingModeActive) {
+                        LandscapeOverlayFishingDeck(
+                            config = config,
+                            controller = controller,
+                            directTouchMode = true,
+                            lastInputFeedback = null,
+                            onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
+                            onExitFishingMode = {
+                                onConfigChange(config.copy(fishingModeActive = false))
+                                lastEvent = "Combat Spell Deck ON"
+                            },
+                            onShowKeyboard = { lastEvent = "Keyboard toggle (opens Android IME in-game)" },
+                            onOpenDeckSettings = { showSettings = true },
+                            onHideOverlay = { lastEvent = "Overlay hide toggle" },
+                            onOpenQuickMenu = onClose,
+                        )
+                    } else {
+                        LandscapeOverlaySpellDeck(
+                            config = config,
+                            controller = controller,
+                            isEditMode = isEditMode,
+                            directTouchMode = true,
+                            lastInputFeedback = null,
+                            stickyShift = stickyShift,
+                            stickyCtrl = stickyCtrl,
+                            stickyAlt = stickyAlt,
+                            onConfigChange = onConfigChange,
+                            onSelectClassClick = { showClassPicker = true },
+                            onToggleFishingMode = {
+                                isEditMode = false
+                                onConfigChange(config.copy(fishingModeActive = true))
+                                lastEvent = "Fishing Mode ON (F9 Cast/Reel)"
+                            },
+                            onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
+                            onToggleModifier = { mod ->
+                                when (mod) {
+                                    SpellModifier.SHIFT -> {
+                                        stickyShift = !stickyShift
+                                        controller.setStickyModifier(mod, stickyShift)
+                                    }
+                                    SpellModifier.CTRL -> {
+                                        stickyCtrl = !stickyCtrl
+                                        controller.setStickyModifier(mod, stickyCtrl)
+                                    }
+                                    SpellModifier.ALT -> {
+                                        stickyAlt = !stickyAlt
+                                        controller.setStickyModifier(mod, stickyAlt)
+                                    }
+                                    SpellModifier.NONE -> Unit
                                 }
-                                SpellModifier.CTRL -> {
-                                    stickyCtrl = !stickyCtrl
-                                    controller.setStickyModifier(mod, stickyCtrl)
-                                }
-                                SpellModifier.ALT -> {
-                                    stickyAlt = !stickyAlt
-                                    controller.setStickyModifier(mod, stickyAlt)
-                                }
-                                SpellModifier.NONE -> Unit
-                            }
-                        },
-                        onToggleEditMode = { isEditMode = !isEditMode },
-                        onEditSlotRequested = { editingSlot = it },
-                        onShowKeyboard = { lastEvent = "Keyboard toggle (opens Android IME in-game)" },
-                        onOpenDeckSettings = { showSettings = true },
-                        onHideOverlay = { lastEvent = "Overlay hide toggle" },
-                        onOpenQuickMenu = onClose,
-                    )
+                            },
+                            onToggleEditMode = { isEditMode = !isEditMode },
+                            onEditSlotRequested = { editingSlot = it },
+                            onShowKeyboard = { lastEvent = "Keyboard toggle (opens Android IME in-game)" },
+                            onOpenDeckSettings = { showSettings = true },
+                            onHideOverlay = { lastEvent = "Overlay hide toggle" },
+                            onOpenQuickMenu = onClose,
+                        )
+                    }
                 }
             }
         }

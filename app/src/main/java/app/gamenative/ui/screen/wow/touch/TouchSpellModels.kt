@@ -41,6 +41,7 @@ enum class SpellGlyph(val displayName: String) {
     POTION("Potion"),
     MOUNT("Mount"),
     SCROLL("Utility"),
+    FISH("Fishing Hook"),
 }
 
 @Serializable
@@ -209,6 +210,8 @@ data class TouchDeckConfig(
     val inputStyle: InputPlayStyle = InputPlayStyle.TOUCH_DECK,
     val layoutMode: TouchLayoutMode = TouchLayoutMode.AUTO,
     val selectedClass: WowClassPreset = WowClassPreset.ACTION_BAR,
+    val fishingModeActive: Boolean = false,
+    val installFishingAddon: Boolean = true,
     val activeBarPage: Int = 0,
     val splitRatio: Float = 0.50f,
     val fitPortraitTo16By9: Boolean = true,
@@ -257,6 +260,80 @@ data class TouchDeckConfig(
         nextOverrides.remove(selectedClass.name)
         return copy(customOverrides = nextOverrides)
     }
+}
+
+/**
+ * Canonical hotkey bindings shared between the Android Fishing Touch Deck and the bundled
+ * `WoWForeverFishing` Lua add-on.
+ */
+object FishingDeckActions {
+    val CAST_OR_REEL = SpellSlot(
+        id = "fish_cast_reel",
+        label = "Cast / Reel",
+        key = SpellKey.KEY_F9,
+        glyph = SpellGlyph.FISH,
+        school = SpellSchoolColor.FROST,
+        cooldownSeconds = 0.5f,
+    )
+    val CAST_ONLY = SpellSlot(
+        id = "fish_cast_only",
+        label = "Recast",
+        key = SpellKey.KEY_F10,
+        glyph = SpellGlyph.FISH,
+        school = SpellSchoolColor.FROST,
+        cooldownSeconds = 0.5f,
+    )
+    val REEL_ONLY = SpellSlot(
+        id = "fish_reel_only",
+        label = "Reel In",
+        key = SpellKey.KEY_F11,
+        glyph = SpellGlyph.TARGET,
+        school = SpellSchoolColor.NATURE,
+        cooldownSeconds = 0.3f,
+    )
+    val SPLASH_AUDIO = SpellSlot(
+        id = "fish_splash_sfx",
+        label = "Splash SFX",
+        key = SpellKey.KEY_F12,
+        glyph = SpellGlyph.STAR,
+        school = SpellSchoolColor.HOLY,
+        cooldownSeconds = 0.3f,
+    )
+    val APPLY_LURE = SpellSlot(
+        id = "fish_apply_lure",
+        label = "Apply Lure",
+        key = SpellKey.KEY_F9,
+        modifier = SpellModifier.SHIFT,
+        glyph = SpellGlyph.POTION,
+        school = SpellSchoolColor.NATURE,
+        cooldownSeconds = 1.5f,
+    )
+    val SWAP_POLE = SpellSlot(
+        id = "fish_swap_pole",
+        label = "Pole / Wpn",
+        key = SpellKey.KEY_F10,
+        modifier = SpellModifier.SHIFT,
+        glyph = SpellGlyph.SWORD,
+        school = SpellSchoolColor.UTILITY,
+        cooldownSeconds = 0.5f,
+    )
+    val TOGGLE_AUTOLOOT = SpellSlot(
+        id = "fish_autoloot",
+        label = "Auto-Loot",
+        key = SpellKey.KEY_F11,
+        modifier = SpellModifier.SHIFT,
+        glyph = SpellGlyph.SCROLL,
+        school = SpellSchoolColor.ARCANE,
+        cooldownSeconds = 0.3f,
+    )
+    val OPEN_BAGS = SpellSlot(
+        id = "fish_bags",
+        label = "Bags",
+        key = SpellKey.KEY_B,
+        glyph = SpellGlyph.SCROLL,
+        school = SpellSchoolColor.UTILITY,
+        cooldownSeconds = 0.3f,
+    )
 }
 
 object TouchSpellPresets {

@@ -114,6 +114,7 @@ fun TouchControlDividerBar(
     minHeight: Dp,
     onSelectClassClick: () -> Unit,
     onSelectBarPage: (Int) -> Unit,
+    onToggleFishingMode: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
     onToggleEditMode: () -> Unit,
@@ -145,13 +146,22 @@ fun TouchControlDividerBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
-                DeckChip(
-                    label = label,
-                    active = config.activeBarPage == idx,
-                    activeColor = WowGold,
-                    onClick = { onSelectBarPage(idx) },
-                )
+            DeckChip(
+                label = if (config.fishingModeActive) "FISH ON" else "FISH",
+                active = config.fishingModeActive,
+                activeColor = Color(0xFF38BDF8),
+                onClick = onToggleFishingMode,
+            )
+
+            if (!config.fishingModeActive) {
+                TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
+                    DeckChip(
+                        label = label,
+                        active = config.activeBarPage == idx,
+                        activeColor = WowGold,
+                        onClick = { onSelectBarPage(idx) },
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(3.dp))
@@ -163,9 +173,11 @@ fun TouchControlDividerBar(
                 onClick = onToggleTouchMode,
             )
 
-            DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
-            DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
-            DeckChip("ALT", stickyAlt, Color(0xFF34D399)) { onToggleModifier(SpellModifier.ALT) }
+            if (!config.fishingModeActive) {
+                DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
+                DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
+                DeckChip("ALT", stickyAlt, Color(0xFF34D399)) { onToggleModifier(SpellModifier.ALT) }
+            }
 
             if (!lastInputFeedback.isNullOrBlank()) {
                 Text(
@@ -372,6 +384,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     stickyAlt: Boolean,
     onConfigChange: (TouchDeckConfig) -> Unit,
     onSelectClassClick: () -> Unit,
+    onToggleFishingMode: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
     onToggleEditMode: () -> Unit,
@@ -410,6 +423,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ClassPresetPill(config.selectedClass, onSelectClassClick)
+            DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), onToggleFishingMode)
             TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                 DeckChip(label, config.activeBarPage == idx, WowGold) {
                     onConfigChange(config.copy(activeBarPage = idx))
@@ -520,7 +534,7 @@ private fun ClassPresetPill(
 }
 
 @Composable
-private fun DeckChip(
+internal fun DeckChip(
     label: String,
     active: Boolean,
     activeColor: Color,
@@ -544,7 +558,7 @@ private fun DeckChip(
 }
 
 @Composable
-private fun BarIconButton(
+internal fun BarIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     active: Boolean,
@@ -849,7 +863,7 @@ private fun MovementCluster(
 }
 
 @Composable
-private fun VirtualMoveJoystick(
+internal fun VirtualMoveJoystick(
     strafeMode: Boolean,
     controller: TouchX11Controller,
     modifier: Modifier = Modifier,
@@ -946,7 +960,7 @@ private fun VirtualMoveJoystick(
 }
 
 @Composable
-private fun CameraAndMouseCluster(
+internal fun CameraAndMouseCluster(
     sensitivity: Float,
     hapticEnabled: Boolean,
     controller: TouchX11Controller,
@@ -1403,6 +1417,12 @@ fun TouchDeckSettingsDialog(
 
                 HorizontalDivider(color = DeckBorderSubtle)
 
+                DeckToggleRow("Easy Fishing Mode (One-Thumb Deck)", config.fishingModeActive) {
+                    onConfigChange(config.copy(fishingModeActive = it))
+                }
+                DeckToggleRow("Built-in WoWForeverFishing Addon (Next Launch)", config.installFishingAddon) {
+                    onConfigChange(config.copy(installFishingAddon = it))
+                }
                 DeckToggleRow("Portrait Phone: Exact 16:9 Top Fit", config.fitPortraitTo16By9) {
                     onConfigChange(config.copy(fitPortraitTo16By9 = it))
                 }

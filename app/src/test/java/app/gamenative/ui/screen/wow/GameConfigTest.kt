@@ -98,4 +98,15 @@ class GameConfigTest {
             )
         }
     }
+
+    @Test
+    fun fishingSoftTargetEnabled_writesSoftTargetInteractCvars() {
+        val root = install("us")
+        ensureGameConfig(root, "1280x720", null, enableFishingSoftTarget = true)
+        val lines = configWtf(root).readLines()
+        assertEquals(listOf("SET SoftTargetInteract \"3\""), lines.filter { it.startsWith("SET SoftTargetInteract ") })
+        assertEquals(listOf("SET SoftTargetInteractArc \"2\""), lines.filter { it.startsWith("SET SoftTargetInteractArc ") })
+        assertEquals(listOf("SET SoftTargetInteractRange \"45\""), lines.filter { it.startsWith("SET SoftTargetInteractRange ") })
+        assertEquals(listOf("SET SoftTargetWithLocked \"2\""), lines.filter { it.startsWith("SET SoftTargetWithLocked ") })
+    }
 }

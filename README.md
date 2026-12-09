@@ -17,6 +17,17 @@ Pick your style right on the launcher (`Controls:` menu) — the app automatical
 - **Keyboard & Mouse**: Clean fullscreen PC mode (`GamePadEnable "0"`) with automatic USB-C / Bluetooth mouse pointer capture, hardware keyboard passthrough, and zero on-screen clutter (great for phone stands, tablets, or Samsung DeX / external monitors).
 - **Controller + Touch Helper (Hybrid)**: Keeps native WoW gamepad support enabled (`GamePadEnable "1"`) while giving you an optional toggleable touch spell deck for extra keybinds, bags, chat, and direct menu taps.
 
+### Easy One-Thumb Fishing Mode + Built-In `WoWForeverFishing` Addon
+Walk up to any river or lake and tap **`FISH`** on the control bar (or pick **`Fishing: Launch in Fishing Mode`** on the launcher) — no PC, no extra addon zip, and **100% Blizzard-legal** (zero botting; uses WoW's native Soft-Target Interact + standard Lua `SecureActionButtonTemplate` hotkeys):
+- **Auto-Installed `WoWForeverFishing` Lua Addon:** Automatically synced into `_forever_/Interface/AddOns/WoWForeverFishing/` (toggleable on the launcher or in Deck Settings).
+- **Giant One-Button `CAST LINE` / `REEL IN!` Orb (`F9`):** Tap once to cast your line with a 22-second countdown ring; when you hear or see the splash, tap the exact same giant button to reel in & auto-loot without ever trying to aim at a tiny bobber on your phone screen!
+- **One-Tap Fishing Utilities:**
+  - **`LURE` (`Shift+F9`)** — automatically scans your bags and applies your highest-skill fishing lure to your fishing pole.
+  - **`POLE` (`Shift+F10`)** — equips your fishing pole from bags and remembers your combat weapons so tapping again swaps them right back on.
+  - **`SPLASH SFX` (`F12`)** — boosts SFX to 100% and lowers Music/Ambience so the splash is crystal clear on phone speakers (restores exact volumes when toggled off or on logout).
+  - **`LOOT` (`Shift+F11`)**, **`RECAST` (`F10`)**, **`REEL` (`F11`)**, **`BAGS` (`B`)**, compact step/camera controls, and a crimson **`COMBAT`** button to snap straight back to your 36-spell combat deck in one tap if a mob attacks.
+  - Also supports `/wff` in chat (including `/wff hud` for a movable in-game catch counter HUD).
+
 ### Adaptive Touch Controls for Every Android Phone
 - **Portrait Split Mode (Standard Phones & Foldables):**
   - Top display renders crisp widescreen WoW cleanly **below your phone's camera punch-hole cutout** (`16:9` exact fit on tall 20:9/21:9 phones, or `50/50` on foldables/tablets).

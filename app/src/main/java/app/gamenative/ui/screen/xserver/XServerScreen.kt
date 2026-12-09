@@ -110,10 +110,12 @@ import app.gamenative.ui.data.PerformanceHudSize
 import app.gamenative.ui.data.XServerState
 import app.gamenative.GameSessionService
 import app.gamenative.ui.screen.wow.WowMachineIdentity
+import app.gamenative.ui.screen.wow.touch.LandscapeOverlayFishingDeck
 import app.gamenative.ui.screen.wow.touch.LandscapeOverlaySpellDeck
 import app.gamenative.ui.screen.wow.touch.ResolvedTouchPresentation
 import app.gamenative.ui.screen.wow.touch.SpellModifier
 import app.gamenative.ui.screen.wow.touch.SpellSlot
+import app.gamenative.ui.screen.wow.touch.SplitBottomFishingDeck
 import app.gamenative.ui.screen.wow.touch.SplitBottomSpellDeck
 import app.gamenative.ui.screen.wow.touch.TouchClassPickerDialog
 import app.gamenative.ui.screen.wow.touch.TouchControlDividerBar
@@ -2816,6 +2818,13 @@ fun XServerScreen(
                     minHeight = with(touchDensity) { splitLayout.dividerHeightPx.toDp() },
                     onSelectClassClick = { showTouchClassPicker = true },
                     onSelectBarPage = { page -> updateTouchDeckConfig(touchDeckConfig.copy(activeBarPage = page)) },
+                    onToggleFishingMode = {
+                        touchDeckEditMode = false
+                        val nextFish = !touchDeckConfig.fishingModeActive
+                        updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = nextFish))
+                        touchLastInputFeedback = if (nextFish) "Fishing Mode ON" else "Combat Deck ON"
+                        touchLastInputTick++
+                    },
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
                     onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
@@ -2828,43 +2837,86 @@ fun XServerScreen(
                     onOpenQuickMenu = { showQuickMenu = true },
                 )
 
-                SplitBottomSpellDeck(
-                    config = touchDeckConfig,
-                    controller = touchX11Controller,
-                    isEditMode = touchDeckEditMode,
-                    onConfigChange = updateTouchDeckConfig,
-                    onEditSlotRequested = { touchSlotToEdit = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
+                if (touchDeckConfig.fishingModeActive) {
+                    SplitBottomFishingDeck(
+                        config = touchDeckConfig,
+                        controller = touchX11Controller,
+                        onExitFishingMode = {
+                            updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = false))
+                            touchLastInputFeedback = "Combat Deck ON"
+                            touchLastInputTick++
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                } else {
+                    SplitBottomSpellDeck(
+                        config = touchDeckConfig,
+                        controller = touchX11Controller,
+                        isEditMode = touchDeckEditMode,
+                        onConfigChange = updateTouchDeckConfig,
+                        onEditSlotRequested = { touchSlotToEdit = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                }
             }
         }
 
         if (showOverlayLayout) {
-            LandscapeOverlaySpellDeck(
-                config = touchDeckConfig,
-                controller = touchX11Controller,
-                isEditMode = touchDeckEditMode,
-                directTouchMode = isTouchscreenModeActive,
-                lastInputFeedback = touchLastInputFeedback,
-                stickyShift = touchStickyShift,
-                stickyCtrl = touchStickyCtrl,
-                stickyAlt = touchStickyAlt,
-                onConfigChange = updateTouchDeckConfig,
-                onSelectClassClick = { showTouchClassPicker = true },
-                onToggleTouchMode = toggleTopTouchMode,
-                onToggleModifier = toggleTouchModifier,
-                onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
-                onEditSlotRequested = { touchSlotToEdit = it },
-                onShowKeyboard = { showSoftKeyboard(view, "touch_overlay_keyboard") },
-                onOpenDeckSettings = { showTouchDeckSettings = true },
-                onHideOverlay = {
-                    touchDeckEditMode = false
-                    touchDeckSessionVisible = false
-                },
-                onOpenQuickMenu = { showQuickMenu = true },
-            )
+            if (touchDeckConfig.fishingModeActive) {
+                LandscapeOverlayFishingDeck(
+                    config = touchDeckConfig,
+                    controller = touchX11Controller,
+                    directTouchMode = isTouchscreenModeActive,
+                    lastInputFeedback = touchLastInputFeedback,
+                    onToggleTouchMode = toggleTopTouchMode,
+                    onExitFishingMode = {
+                        updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = false))
+                        touchLastInputFeedback = "Combat Deck ON"
+                        touchLastInputTick++
+                    },
+                    onShowKeyboard = { showSoftKeyboard(view, "touch_overlay_keyboard") },
+                    onOpenDeckSettings = { showTouchDeckSettings = true },
+                    onHideOverlay = {
+                        touchDeckEditMode = false
+                        touchDeckSessionVisible = false
+                    },
+                    onOpenQuickMenu = { showQuickMenu = true },
+                )
+            } else {
+                LandscapeOverlaySpellDeck(
+                    config = touchDeckConfig,
+                    controller = touchX11Controller,
+                    isEditMode = touchDeckEditMode,
+                    directTouchMode = isTouchscreenModeActive,
+                    lastInputFeedback = touchLastInputFeedback,
+                    stickyShift = touchStickyShift,
+                    stickyCtrl = touchStickyCtrl,
+                    stickyAlt = touchStickyAlt,
+                    onConfigChange = updateTouchDeckConfig,
+                    onSelectClassClick = { showTouchClassPicker = true },
+                    onToggleFishingMode = {
+                        touchDeckEditMode = false
+                        updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = true))
+                        touchLastInputFeedback = "Fishing Mode ON"
+                        touchLastInputTick++
+                    },
+                    onToggleTouchMode = toggleTopTouchMode,
+                    onToggleModifier = toggleTouchModifier,
+                    onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
+                    onEditSlotRequested = { touchSlotToEdit = it },
+                    onShowKeyboard = { showSoftKeyboard(view, "touch_overlay_keyboard") },
+                    onOpenDeckSettings = { showTouchDeckSettings = true },
+                    onHideOverlay = {
+                        touchDeckEditMode = false
+                        touchDeckSessionVisible = false
+                    },
+                    onOpenQuickMenu = { showQuickMenu = true },
+                )
+            }
         }
 
         if (touchDeckConfig.usesTouchControls && !touchDeckSessionVisible && !showQuickMenu) {

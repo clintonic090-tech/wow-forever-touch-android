@@ -1,0 +1,8 @@
+## Interface: 16001, 16000, 16002, 11508, 11507
+## Title: |cFF38BDF8WoW Forever|r |cFFE2C08DFishing|r
+## Notes: One-button Cast & Reel (Soft-Target Interact), Auto-Lure, Pole Swap, and Splash Audio Boost built for WoW Forever Touch.
+## Author: WoW Forever Touch
+## Version: 1.0.0
+## SavedVariables: WoWForeverFishingDB
+
+WoWForeverFishing.lua

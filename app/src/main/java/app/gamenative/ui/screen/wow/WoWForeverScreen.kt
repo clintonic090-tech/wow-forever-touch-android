@@ -572,6 +572,38 @@ fun WoWForeverScreen(
                                 touchDeckConfig = updated
                                 TouchDeckStore.save(context, updated)
                             }
+                        }
+                        val currentFishingOption = when {
+                            !touchDeckConfig.installFishingAddon -> FishingLaunchOption.OFF
+                            touchDeckConfig.fishingModeActive -> FishingLaunchOption.START_IN_FISHING_MODE
+                            else -> FishingLaunchOption.ADDON_READY
+                        }
+                        OptionMenu(
+                            text = "Fishing: ${currentFishingOption.shortLabel}",
+                            icon = Icons.Default.Extension,
+                            options = FishingLaunchOption.entries,
+                            selected = currentFishingOption,
+                            optionLabel = { it.label },
+                            enabled = !isLaunching,
+                        ) { option ->
+                            val updated = when (option) {
+                                FishingLaunchOption.ADDON_READY -> touchDeckConfig.copy(
+                                    installFishingAddon = true,
+                                    fishingModeActive = false,
+                                )
+                                FishingLaunchOption.START_IN_FISHING_MODE -> touchDeckConfig.copy(
+                                    installFishingAddon = true,
+                                    fishingModeActive = true,
+                                )
+                                FishingLaunchOption.OFF -> touchDeckConfig.copy(
+                                    installFishingAddon = false,
+                                    fishingModeActive = false,
+                                )
+                            }
+                            touchDeckConfig = updated
+                            TouchDeckStore.save(context, updated)
+                        }
+                        if (touchDeckConfig.inputStyle.supportsTouchDeck) {
                             LinkButton(
                                 text = "Customize Spell Deck",
                                 icon = Icons.Default.Tune,
@@ -583,7 +615,12 @@ fun WoWForeverScreen(
                     }
 
                     Text(
-                        text = "${touchDeckConfig.inputStyle.label}: ${touchDeckConfig.inputStyle.description}",
+                        text = buildString {
+                            append("${touchDeckConfig.inputStyle.label}: ${touchDeckConfig.inputStyle.description}")
+                            if (touchDeckConfig.installFishingAddon) {
+                                append(" Built-in WoWForeverFishing addon auto-installed (F9 Cast/Reel).")
+                            }
+                        },
                         fontSize = 11.sp,
                         color = WowMuted,
                         modifier = Modifier.padding(top = 4.dp),
@@ -1087,6 +1124,12 @@ enum class GameRegion(val label: String) {
 }
 
 /** The 16:9 render budget, before it's reshaped to the window's aspect ratio. Defaults to the GPU profile's size. */
+private enum class FishingLaunchOption(val label: String, val shortLabel: String) {
+    ADDON_READY("Addon Ready (Tap FISH in-game)", "Ready"),
+    START_IN_FISHING_MODE("Launch in Fishing Mode (1-Thumb Deck)", "Fish Mode"),
+    OFF("Off (Remove Built-in Addon)", "Off"),
+}
+
 enum class RenderResolution(val size: String, val label: String) {
     HD("1280x720", "720p"), HD_PLUS("1600x900", "900p"), FULL_HD("1920x1080", "1080p");
 
@@ -1371,7 +1414,14 @@ private fun prepareLaunch(
 
     check(File(gameRoot, BUILD_INFO).exists()) { "Missing $BUILD_INFO in $gameRoot. Copy it from your WoW install." }
     try {
-        ensureGameConfig(gameRoot, screenSize, GameRegion.saved(context), touchDeckConfig.inputStyle)
+        ensureGameConfig(
+            root = gameRoot,
+            screenSize = screenSize,
+            region = GameRegion.saved(context),
+            inputStyle = touchDeckConfig.inputStyle,
+            enableFishingSoftTarget = touchDeckConfig.installFishingAddon || touchDeckConfig.fishingModeActive,
+        )
+        BuiltInAddonInstaller.syncFishingAddon(context, gameRoot, touchDeckConfig.installFishingAddon)
     } catch (e: Exception) {
         if (e.isPermissionDenied()) throw StorageAccessDeniedException(e)
         throw e
@@ -1510,6 +1560,7 @@ internal fun ensureGameConfig(
     screenSize: String,
     region: GameRegion?,
     inputStyle: InputPlayStyle = InputPlayStyle.TOUCH_DECK,
+    enableFishingSoftTarget: Boolean = true,
 ) {
     val flavorDir = File(root, FLAVOR_DIR)
     flavorDir.mkdirs()
@@ -1548,9 +1599,22 @@ internal fun ensureGameConfig(
             "HardwareCursor" to "\"0\"",
         )
     }
+    val fishingOverrides = if (enableFishingSoftTarget) {
+        mapOf(
+            "SoftTargetInteract" to "\"3\"",
+            "SoftTargetInteractArc" to "\"2\"",
+            "SoftTargetInteractRange" to "\"45\"",
+            "SoftTargetIconInteract" to "\"1\"",
+            "SoftTargetIconGameObject" to "\"1\"",
+            "SoftTargetWithLocked" to "\"2\"",
+        )
+    } else {
+        emptyMap()
+    }
     val forced = mapOf("gxApi" to CONFIG_DEFAULTS.getValue("gxApi"), "portal" to "\"${portalFor(region, root)}\"") +
         RESOLUTION_KEYS.associateWith { "\"$screenSize\"" } +
-        inputOverrides
+        inputOverrides +
+        fishingOverrides
     val forcedLines = forced.map { (key, value) -> "SET $key $value" }
     val original = configWtf.readLines()
     if (!original.containsAll(forcedLines)) {
