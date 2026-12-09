@@ -77,7 +77,9 @@ private val FishEmerald = Color(0xFF34D399)
 private val FishAmber = Color(0xFFFBBF24)
 private val FishCrimson = Color(0xFFF87171)
 
-private const val WOW_FISHING_CHANNEL_MS = 22_000L
+// Classic / WoW Forever Fishing channels for 30.0 seconds (plus ~350ms server cast-start latency).
+private const val WOW_FISHING_CHANNEL_MS = 30_000L
+private const val WOW_FISHING_CAST_START_DELAY_MS = 350L
 
 /**
  * Ergonomic one-thumb Fishing Deck for Portrait Split phones and Foldable Flex Mode.
@@ -110,8 +112,9 @@ fun SplitBottomFishingDeck(
             return@LaunchedEffect
         }
         while (lineOut) {
-            val elapsed = System.currentTimeMillis() - castStartedMs
-            val remaining = (WOW_FISHING_CHANNEL_MS - elapsed).coerceAtLeast(0L)
+            val elapsedAfterStart =
+                (System.currentTimeMillis() - castStartedMs - WOW_FISHING_CAST_START_DELAY_MS).coerceAtLeast(0L)
+            val remaining = (WOW_FISHING_CHANNEL_MS - elapsedAfterStart).coerceAtLeast(0L)
             castRemainingFraction = remaining.toFloat() / WOW_FISHING_CHANNEL_MS.toFloat()
             castRemainingSeconds = ((remaining + 999L) / 1000L).toInt()
             if (remaining <= 0L) {
@@ -173,6 +176,7 @@ fun SplitBottomFishingDeck(
                         strafeMode = config.strafeMode,
                         controller = controller,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onMoveStarted = { lineOut = false },
                     )
                 }
                 CameraAndMouseCluster(
@@ -399,8 +403,9 @@ fun BoxScope.LandscapeOverlayFishingDeck(
             return@LaunchedEffect
         }
         while (lineOut) {
-            val elapsed = System.currentTimeMillis() - castStartedMs
-            val remaining = (WOW_FISHING_CHANNEL_MS - elapsed).coerceAtLeast(0L)
+            val elapsedAfterStart =
+                (System.currentTimeMillis() - castStartedMs - WOW_FISHING_CAST_START_DELAY_MS).coerceAtLeast(0L)
+            val remaining = (WOW_FISHING_CHANNEL_MS - elapsedAfterStart).coerceAtLeast(0L)
             castRemainingFraction = remaining.toFloat() / WOW_FISHING_CHANNEL_MS.toFloat()
             castRemainingSeconds = ((remaining + 999L) / 1000L).toInt()
             if (remaining <= 0L) {
@@ -511,6 +516,7 @@ fun BoxScope.LandscapeOverlayFishingDeck(
                 strafeMode = config.strafeMode,
                 controller = controller,
                 modifier = Modifier.fillMaxSize(),
+                onMoveStarted = { lineOut = false },
             )
         }
         CameraAndMouseCluster(

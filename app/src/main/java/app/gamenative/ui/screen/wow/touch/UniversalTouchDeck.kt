@@ -977,6 +977,7 @@ internal fun VirtualMoveJoystick(
     strafeMode: Boolean,
     controller: TouchX11Controller,
     modifier: Modifier = Modifier,
+    onMoveStarted: (() -> Unit)? = null,
 ) {
     var knobOffsetX by remember { mutableFloatStateOf(0f) }
     var knobOffsetY by remember { mutableFloatStateOf(0f) }
@@ -1003,6 +1004,7 @@ internal fun VirtualMoveJoystick(
                 }
 
                 active = true
+                onMoveStarted?.invoke()
                 updateFrom(down.position)
                 try {
                     while (true) {

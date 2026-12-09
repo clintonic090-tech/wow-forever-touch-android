@@ -20,7 +20,7 @@ Pick your style right on the launcher (`Controls:` menu) — the app automatical
 ### Easy One-Thumb Fishing Mode + Built-In `WoWForeverFishing` Addon
 Walk up to any river or lake and tap **`FISH`** on the control bar (or pick **`Fishing: Launch in Fishing Mode`** on the launcher) — no PC, no extra addon zip, and **100% Blizzard-legal** (zero botting; uses WoW's native Soft-Target Interact + standard Lua `SecureActionButtonTemplate` hotkeys):
 - **Auto-Installed `WoWForeverFishing` Lua Addon:** Automatically synced into `_forever_/Interface/AddOns/WoWForeverFishing/` (toggleable on the launcher or in Deck Settings).
-- **Giant One-Button `CAST LINE` / `REEL IN!` Orb (`F9`):** Tap once to cast your line with a 22-second countdown ring; when you hear or see the splash, tap the exact same giant button to reel in & auto-loot without ever trying to aim at a tiny bobber on your phone screen!
+- **Giant One-Button `CAST LINE` / `REEL IN!` Orb (`F9`):** Tap once to cast your line with a 30-second countdown ring synced to WoW's in-game Fishing cast bar; when you hear or see the splash, tap the exact same giant button to reel in & auto-loot without ever trying to aim at a tiny bobber on your phone screen!
 - **One-Tap Fishing Utilities:**
   - **`LURE` (`Shift+F9`)** — automatically scans your bags and applies your highest-skill fishing lure to your fishing pole.
   - **`POLE` (`Shift+F10`)** — equips your fishing pole from bags and remembers your combat weapons so tapping again swaps them right back on.
