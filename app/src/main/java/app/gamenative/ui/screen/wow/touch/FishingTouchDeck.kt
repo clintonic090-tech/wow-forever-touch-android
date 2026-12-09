@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -593,6 +594,8 @@ private fun GiantCastReelOrb(
     compactOrbSize: Dp? = null,
 ) {
     val haptic = LocalHapticFeedback.current
+    val latestOnTapCompleted by rememberUpdatedState(onTapCompleted)
+    val latestHapticEnabled by rememberUpdatedState(hapticEnabled)
     var pressed by remember { mutableStateOf(false) }
     val primaryAccent = if (lineOut) FishEmerald else FishAqua
     val ringColor = if (lineOut && remainingSeconds <= 5) FishAmber else primaryAccent
@@ -616,18 +619,18 @@ private fun GiantCastReelOrb(
                 ),
                 RoundedCornerShape(16.dp),
             )
-            .pointerInput(lineOut) {
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
-                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (latestHapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     controller.pressSpellSlot(FishingDeckActions.CAST_OR_REEL)
                     try {
                         waitForUpOrCancellation()
                     } finally {
                         pressed = false
                         controller.releaseSpellSlot(FishingDeckActions.CAST_OR_REEL.id)
-                        onTapCompleted()
+                        latestOnTapCompleted()
                     }
                 }
             },
@@ -730,6 +733,7 @@ private fun FishingActionTile(
     onAfterTap: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
+    val latestOnAfterTap by rememberUpdatedState(onAfterTap)
     var pressed by remember { mutableStateOf(false) }
 
     Box(
@@ -760,7 +764,7 @@ private fun FishingActionTile(
                     } finally {
                         pressed = false
                         controller.releaseSpellSlot(slot.id)
-                        onAfterTap?.invoke()
+                        latestOnAfterTap?.invoke()
                     }
                 }
             }
@@ -808,6 +812,7 @@ private fun FishingMiniTriggerChip(
     onAfterTap: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
+    val latestOnAfterTap by rememberUpdatedState(onAfterTap)
     var pressed by remember { mutableStateOf(false) }
 
     Box(
@@ -831,7 +836,7 @@ private fun FishingMiniTriggerChip(
                     } finally {
                         pressed = false
                         controller.releaseSpellSlot(slot.id)
-                        onAfterTap?.invoke()
+                        latestOnAfterTap?.invoke()
                     }
                 }
             }

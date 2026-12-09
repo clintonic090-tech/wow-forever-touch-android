@@ -81,23 +81,38 @@ local lureRefreshPending = false
 local coreFrame = CreateFrame("Frame", "WFFishCoreFrame")
 local bindingOwner = CreateFrame("Frame", "WFFishBindingOwner")
 
--- Secure buttons executed via override keybindings (LeftButtonUp ensures exactly one action per keypress)
+-- Secure buttons executed via override keybindings.
+-- Syncs click registration to ActionButtonUseKeyDown ("AnyDown" vs "AnyUp") so each
+-- keypress fires exactly once on both Classic and modern WoW Forever (1.60.1+) clients.
 local castBtn = CreateFrame("Button", "WFFishCastBtn", UIParent, "SecureActionButtonTemplate")
-castBtn:SetAttribute("type", "spell")
-castBtn:SetAttribute("spell", fishingSpellName)
-castBtn:RegisterForClicks("LeftButtonUp")
+castBtn:SetAttribute("type", "macro")
+castBtn:SetAttribute("macrotext", "/cast " .. fishingSpellName)
 
 local lureBtn = CreateFrame("Button", "WFFishLureBtn", UIParent, "SecureActionButtonTemplate")
 lureBtn:SetAttribute("type", "macro")
 lureBtn:SetAttribute("macrotext", "")
-lureBtn:RegisterForClicks("LeftButtonUp")
 
 local poleBtn = CreateFrame("Button", "WFFishPoleBtn", UIParent)
-poleBtn:RegisterForClicks("LeftButtonUp")
 local audioBtn = CreateFrame("Button", "WFFishAudioBtn", UIParent)
-audioBtn:RegisterForClicks("LeftButtonUp")
 local lootBtn = CreateFrame("Button", "WFFishLootBtn", UIParent)
-lootBtn:RegisterForClicks("LeftButtonUp")
+
+local allActionButtons = { castBtn, lureBtn, poleBtn, audioBtn, lootBtn }
+
+local function SyncClickRegistration()
+    if InCombatLockdown() then return end
+    local useKeyDown = true
+    if GetCVarBool then
+        local ok, val = pcall(GetCVarBool, "ActionButtonUseKeyDown")
+        if ok and val ~= nil then
+            useKeyDown = val
+        end
+    end
+    local clickType = useKeyDown and "AnyDown" or "AnyUp"
+    for _, btn in ipairs(allActionButtons) do
+        btn:RegisterForClicks(clickType)
+    end
+end
+SyncClickRegistration()
 
 local hudFrame = nil
 local hudStatusText = nil
@@ -215,7 +230,14 @@ local function RestoreAudioVolumes(silent)
     end
 end
 
+local lastAudioToggleAt = 0
+local lastPoleSwapAt = 0
+local lastLootToggleAt = 0
+
 local function ToggleAudioBoost()
+    local now = GetTime and GetTime() or 0
+    if (now - lastAudioToggleAt) < 0.35 then return end
+    lastAudioToggleAt = now
     InitDB()
     if WoWForeverFishingDB.audioBoosted then
         RestoreAudioVolumes(false)
@@ -239,6 +261,9 @@ local function ToggleAudioBoost()
 end
 
 local function SwapFishingPole()
+    local now = GetTime and GetTime() or 0
+    if (now - lastPoleSwapAt) < 0.35 then return end
+    lastPoleSwapAt = now
     if InCombatLockdown() then
         PrintMsg("Cannot swap fishing pole while in combat.")
         return
@@ -272,6 +297,9 @@ local function SwapFishingPole()
 end
 
 local function ToggleAutoLoot()
+    local now = GetTime and GetTime() or 0
+    if (now - lastLootToggleAt) < 0.35 then return end
+    lastLootToggleAt = now
     local cur = SafeGetCVar("autoLootDefault")
     local nextVal = (cur == "1") and "0" or "1"
     SafeSetCVar("autoLootDefault", nextVal)
@@ -311,14 +339,14 @@ local function ApplyFishingBindings(channelingNow)
         -- While line is in the water, F9 interacts with the soft-targeted bobber!
         SetOverrideBinding(bindingOwner, true, "F9", "INTERACTTARGET")
     else
-        SetOverrideBindingClick(bindingOwner, true, "F9", "WFFishCastBtn")
+        SetOverrideBindingClick(bindingOwner, true, "F9", "WFFishCastBtn", "LeftButton")
     end
-    SetOverrideBindingClick(bindingOwner, true, "F10", "WFFishCastBtn")
+    SetOverrideBindingClick(bindingOwner, true, "F10", "WFFishCastBtn", "LeftButton")
     SetOverrideBinding(bindingOwner, true, "F11", "INTERACTTARGET")
-    SetOverrideBindingClick(bindingOwner, true, "F12", "WFFishAudioBtn")
-    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F9", "WFFishLureBtn")
-    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F10", "WFFishPoleBtn")
-    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F11", "WFFishLootBtn")
+    SetOverrideBindingClick(bindingOwner, true, "F12", "WFFishAudioBtn", "LeftButton")
+    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F9", "WFFishLureBtn", "LeftButton")
+    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F10", "WFFishPoleBtn", "LeftButton")
+    SetOverrideBindingClick(bindingOwner, true, "SHIFT-F11", "WFFishLootBtn", "LeftButton")
 end
 
 local function CreateMiniHud()
@@ -377,13 +405,16 @@ coreFrame:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
 coreFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 coreFrame:RegisterEvent("LOOT_READY")
 coreFrame:RegisterEvent("LOOT_OPENED")
+coreFrame:RegisterEvent("CVAR_UPDATE")
 
 coreFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
         InitDB()
         fishingSpellName = GetFishingSpellName()
+        SyncClickRegistration()
         if not InCombatLockdown() then
-            castBtn:SetAttribute("spell", fishingSpellName)
+            castBtn:SetAttribute("type", "macro")
+            castBtn:SetAttribute("macrotext", "/cast " .. fishingSpellName)
         end
         ApplySoftTargetFishingCVars()
         RefreshLureMacro()
@@ -391,6 +422,8 @@ coreFrame:SetScript("OnEvent", function(_, event, arg1)
         CreateMiniHud()
         UpdateHudDisplay()
         PrintMsg("Loaded! Use the Touch Fishing Deck or press |cFFE2C08DF9|r (Cast/Reel), |cFFE2C08DShift+F9|r (Lure), |cFFE2C08DShift+F10|r (Pole), |cFFE2C08DF12|r (Splash SFX). Type |cFFE2C08D/wff|r for options.")
+    elseif event == "CVAR_UPDATE" and arg1 == "ActionButtonUseKeyDown" then
+        SyncClickRegistration()
     elseif event == "PLAYER_LOGOUT" then
         if WoWForeverFishingDB and WoWForeverFishingDB.audioBoosted then
             RestoreAudioVolumes(true)
