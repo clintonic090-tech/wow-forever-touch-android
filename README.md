@@ -8,6 +8,25 @@ This app runs Blizzard's own **Windows ARM64** client directly on your phone's A
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="66%">
+      <img src="screenshots/landscape-combat-overlay.jpg" alt="Landscape MMO Overlay Combat Mode running at 61 FPS on Android" width="100%" /><br/>
+      <b>Landscape MMO Overlay Combat (61 FPS)</b><br/>
+      <sub>Fullscreen edge-to-edge WoW with translucent 12-slot class spell deck, virtual joystick, and camera orbit pad</sub>
+    </td>
+    <td align="center" width="34%">
+      <img src="screenshots/vertical-fishing-mode.jpg" alt="One-Handed Vertical Portrait Fishing Mode in Booty Bay" width="240" /><br/>
+      <b>One-Handed Vertical Fishing Mode</b><br/>
+      <sub>Portrait Split with 16:9 top display, quick utilities, and full-width bottom thumb Cast/Reel ring</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Features
 
 ### Play Your Way — 4 Built-In Control Modes
