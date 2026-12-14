@@ -149,36 +149,39 @@ fun SplitBottomFishingDeck(
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         val isCompactPortrait = maxWidth < 560.dp
+        val useOneHandVerticalLayout = isCompactPortrait && maxHeight >= 340.dp
+
+        val movePadCard: @Composable (Modifier) -> Unit = { cardMod ->
+            Column(
+                modifier = cardMod
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(FishCardSurface.copy(alpha = 0.92f))
+                    .border(BorderStroke(1.dp, FishBorderSubtle), RoundedCornerShape(12.dp))
+                    .padding(5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "STEP / TURN",
+                    color = WowMuted,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.7.sp,
+                )
+                VirtualMoveJoystick(
+                    strafeMode = config.strafeMode,
+                    controller = controller,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    onMoveStarted = { lineOut = false },
+                )
+            }
+        }
 
         val moveAndCamBlock: @Composable (Modifier) -> Unit = { blockMod ->
             Row(
                 modifier = blockMod,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(FishCardSurface.copy(alpha = 0.92f))
-                        .border(BorderStroke(1.dp, FishBorderSubtle), RoundedCornerShape(12.dp))
-                        .padding(5.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "STEP / TURN",
-                        color = WowMuted,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp,
-                    )
-                    VirtualMoveJoystick(
-                        strafeMode = config.strafeMode,
-                        controller = controller,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        onMoveStarted = { lineOut = false },
-                    )
-                }
+                movePadCard(Modifier.weight(1f).fillMaxHeight())
                 CameraAndMouseCluster(
                     sensitivity = config.cameraSensitivity,
                     hapticEnabled = config.hapticFeedback,
@@ -190,7 +193,7 @@ fun SplitBottomFishingDeck(
             }
         }
 
-        val heroCastReelBlock: @Composable (Modifier) -> Unit = { blockMod ->
+        val heroCastReelBlock: @Composable (Modifier, Boolean) -> Unit = { blockMod, oneHandHero ->
             GiantCastReelOrb(
                 lineOut = lineOut,
                 remainingFraction = castRemainingFraction,
@@ -200,6 +203,8 @@ fun SplitBottomFishingDeck(
                 controller = controller,
                 onTapCompleted = handleSmartCastOrReelTap,
                 onResetCount = { sessionReels = 0 },
+                oneHandHero = oneHandHero,
+                portraitLocked = config.verticalFishingMode,
                 modifier = blockMod,
             )
         }
@@ -331,22 +336,54 @@ fun SplitBottomFishingDeck(
             }
         }
 
-        if (isCompactPortrait) {
+        if (useOneHandVerticalLayout) {
+            // Dedicated One-Handed Vertical Fishing layout:
+            // Top utility strip -> crisp square Step/Cam row -> full-width bottom thumb Cast/Reel hero zone.
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                utilityGrid(Modifier.fillMaxWidth().height(114.dp))
+                utilityGrid(Modifier.fillMaxWidth().height(100.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(138.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (config.swapHands) {
+                        CameraAndMouseCluster(
+                            sensitivity = config.cameraSensitivity,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                        movePadCard(Modifier.weight(1f).fillMaxHeight())
+                    } else {
+                        movePadCard(Modifier.weight(1f).fillMaxHeight())
+                        CameraAndMouseCluster(
+                            sensitivity = config.cameraSensitivity,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+                heroCastReelBlock(Modifier.fillMaxWidth().weight(1f), true)
+            }
+        } else if (isCompactPortrait) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                utilityGrid(Modifier.fillMaxWidth().height(104.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (config.swapHands) {
-                        heroCastReelBlock(Modifier.weight(1.12f).fillMaxHeight())
+                        heroCastReelBlock(Modifier.weight(1.12f).fillMaxHeight(), false)
                         moveAndCamBlock(Modifier.weight(0.95f).fillMaxHeight())
                     } else {
                         moveAndCamBlock(Modifier.weight(0.95f).fillMaxHeight())
-                        heroCastReelBlock(Modifier.weight(1.12f).fillMaxHeight())
+                        heroCastReelBlock(Modifier.weight(1.12f).fillMaxHeight(), false)
                     }
                 }
             }
@@ -356,13 +393,13 @@ fun SplitBottomFishingDeck(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (config.swapHands) {
-                    heroCastReelBlock(Modifier.width(196.dp).fillMaxHeight())
+                    heroCastReelBlock(Modifier.width(196.dp).fillMaxHeight(), false)
                     utilityGrid(Modifier.weight(1f).fillMaxHeight())
                     moveAndCamBlock(Modifier.width(214.dp).fillMaxHeight())
                 } else {
                     moveAndCamBlock(Modifier.width(214.dp).fillMaxHeight())
                     utilityGrid(Modifier.weight(1f).fillMaxHeight())
-                    heroCastReelBlock(Modifier.width(196.dp).fillMaxHeight())
+                    heroCastReelBlock(Modifier.width(196.dp).fillMaxHeight(), false)
                 }
             }
         }
@@ -382,6 +419,7 @@ fun BoxScope.LandscapeOverlayFishingDeck(
     lastInputFeedback: String?,
     onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
+    onToggleVerticalFishing: () -> Unit,
     onExitFishingMode: () -> Unit,
     onShowKeyboard: () -> Unit,
     onOpenDeckSettings: () -> Unit,
@@ -446,6 +484,12 @@ fun BoxScope.LandscapeOverlayFishingDeck(
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 )
             }
+            DeckChip(
+                label = "VERT",
+                active = config.verticalFishingMode,
+                activeColor = FishAqua,
+                onClick = onToggleVerticalFishing,
+            )
             DeckChip(
                 label = when {
                     displayZoom >= 3.0f -> "3.5x"
@@ -598,6 +642,8 @@ private fun GiantCastReelOrb(
     onResetCount: () -> Unit,
     modifier: Modifier = Modifier,
     compactOrbSize: Dp? = null,
+    oneHandHero: Boolean = false,
+    portraitLocked: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val latestOnTapCompleted by rememberUpdatedState(onTapCompleted)
@@ -605,6 +651,7 @@ private fun GiantCastReelOrb(
     var pressed by remember { mutableStateOf(false) }
     val primaryAccent = if (lineOut) FishEmerald else FishAqua
     val ringColor = if (lineOut && remainingSeconds <= 5) FishAmber else primaryAccent
+    val ringStrokeWidth = if (oneHandHero) 6.dp else 5.dp
 
     Box(
         modifier = modifier
@@ -627,7 +674,7 @@ private fun GiantCastReelOrb(
             )
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    awaitFirstDown(requireUnconsumed = true)
                     pressed = true
                     if (latestHapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     controller.pressSpellSlot(FishingDeckActions.CAST_OR_REEL)
@@ -646,7 +693,7 @@ private fun GiantCastReelOrb(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (compactOrbSize != null) 8.dp else 12.dp),
+                .padding(if (compactOrbSize != null) 8.dp else if (oneHandHero) 14.dp else 12.dp),
         ) {
             val d = minOf(size.width, size.height)
             val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
@@ -658,7 +705,7 @@ private fun GiantCastReelOrb(
                 useCenter = false,
                 topLeft = topLeft,
                 size = ringSize,
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = ringStrokeWidth.toPx(), cap = StrokeCap.Round),
             )
             val sweep = if (lineOut) 360f * remainingFraction.coerceIn(0f, 1f) else 360f
             drawArc(
@@ -668,7 +715,7 @@ private fun GiantCastReelOrb(
                 useCenter = false,
                 topLeft = topLeft,
                 size = ringSize,
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = ringStrokeWidth.toPx(), cap = StrokeCap.Round),
             )
         }
 
@@ -680,26 +727,69 @@ private fun GiantCastReelOrb(
             SpellGlyphIcon(
                 glyph = SpellGlyph.FISH,
                 accent = primaryAccent,
-                modifier = Modifier.size(if (compactOrbSize != null) 34.dp else 44.dp),
+                modifier = Modifier.size(
+                    when {
+                        compactOrbSize != null -> 34.dp
+                        oneHandHero -> 52.dp
+                        else -> 44.dp
+                    },
+                ),
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(if (oneHandHero) 6.dp else 4.dp))
             Text(
                 text = if (lineOut) "REEL IN!" else "CAST LINE",
                 color = Color.White,
-                fontSize = if (compactOrbSize != null) 13.sp else 16.sp,
+                fontSize = when {
+                    compactOrbSize != null -> 13.sp
+                    oneHandHero -> 19.sp
+                    else -> 16.sp
+                },
                 fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp,
+                letterSpacing = 0.9.sp,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = if (lineOut) "Tap on Splash (${remainingSeconds}s)" else "One-Tap Fish (F9)",
+                text = when {
+                    lineOut && oneHandHero -> "Tap Anywhere on Splash (${remainingSeconds}s)"
+                    lineOut -> "Tap on Splash (${remainingSeconds}s)"
+                    oneHandHero -> "One-Handed Tap Anywhere (F9)"
+                    else -> "One-Tap Fish (F9)"
+                },
                 color = primaryAccent,
-                fontSize = if (compactOrbSize != null) 9.sp else 10.sp,
+                fontSize = when {
+                    compactOrbSize != null -> 9.sp
+                    oneHandHero -> 11.sp
+                    else -> 10.sp
+                },
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+
+        // Top-left status badge in dedicated one-handed vertical mode
+        if (oneHandHero) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xAA0A1624),
+                border = BorderStroke(
+                    1.dp,
+                    if (portraitLocked) FishAqua.copy(alpha = 0.75f) else FishBorderSubtle,
+                ),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp),
+            ) {
+                Text(
+                    text = if (portraitLocked) "PORTRAIT LOCK" else "1-HAND VERTICAL",
+                    color = if (portraitLocked) FishAqua else WowMuted,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
         }
 
         // Session catch badge in top-right (tap to reset)

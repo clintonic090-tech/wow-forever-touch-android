@@ -211,6 +211,7 @@ data class TouchDeckConfig(
     val layoutMode: TouchLayoutMode = TouchLayoutMode.AUTO,
     val selectedClass: WowClassPreset = WowClassPreset.ACTION_BAR,
     val fishingModeActive: Boolean = false,
+    val verticalFishingMode: Boolean = false,
     val installFishingAddon: Boolean = true,
     val activeBarPage: Int = 0,
     val splitRatio: Float = 0.50f,
@@ -230,6 +231,9 @@ data class TouchDeckConfig(
 
     val usesTouchControls: Boolean
         get() = effectiveLayoutMode != TouchLayoutMode.FULLSCREEN_CLEAN
+
+    val forcesPortraitForFishing: Boolean
+        get() = usesTouchControls && fishingModeActive && verticalFishingMode
 
     val usesDirectTouchMode: Boolean
         get() = usesTouchControls

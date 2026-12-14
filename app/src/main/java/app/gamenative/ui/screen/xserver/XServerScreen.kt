@@ -504,10 +504,17 @@ fun XServerScreen(
         TouchDeckStore.save(context, updated)
     }
 
-    LaunchedEffect(container.isPortraitMode, touchDeckConfig.usesTouchControls) {
+    val lockPortraitForFishing = touchDeckSessionVisible && touchDeckConfig.forcesPortraitForFishing
+
+    LaunchedEffect(
+        container.isPortraitMode,
+        touchDeckConfig.usesTouchControls,
+        lockPortraitForFishing,
+    ) {
         PluviaApp.events.emit(
             AndroidEvent.SetAllowedOrientation(
                 when {
+                    lockPortraitForFishing -> EnumSet.of(Orientation.PORTRAIT)
                     touchDeckConfig.usesTouchControls -> EnumSet.of(Orientation.UNSPECIFIED)
                     container.isPortraitMode -> EnumSet.of(Orientation.PORTRAIT)
                     else -> PrefManager.allowedOrientation
@@ -1869,6 +1876,7 @@ fun XServerScreen(
         val resolvedPresentation = remember(
             touchDeckConfig.effectiveLayoutMode,
             touchDeckSessionVisible,
+            lockPortraitForFishing,
             totalWidthPx,
             totalHeightPx,
             devicePosture,
@@ -1876,7 +1884,13 @@ fun XServerScreen(
             if (!touchDeckSessionVisible) {
                 ResolvedTouchPresentation.FULLSCREEN_CLEAN
             } else {
-                resolveTouchPresentation(touchDeckConfig.effectiveLayoutMode, totalWidthPx, totalHeightPx, devicePosture)
+                resolveTouchPresentation(
+                    mode = touchDeckConfig.effectiveLayoutMode,
+                    windowWidthPx = totalWidthPx,
+                    windowHeightPx = totalHeightPx,
+                    posture = devicePosture,
+                    forceVerticalSplit = lockPortraitForFishing,
+                )
             }
         }
         val splitLayout = remember(
@@ -2842,7 +2856,22 @@ fun XServerScreen(
                         touchDeckEditMode = false
                         val nextFish = !touchDeckConfig.fishingModeActive
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = nextFish))
-                        touchLastInputFeedback = if (nextFish) "Fishing Mode ON" else "Combat Deck ON"
+                        touchLastInputFeedback = when {
+                            nextFish && touchDeckConfig.verticalFishingMode -> "Vertical Fishing ON"
+                            nextFish -> "Fishing Mode ON"
+                            else -> "Combat Deck ON"
+                        }
+                        touchLastInputTick++
+                    },
+                    onToggleVerticalFishing = {
+                        val nextVertical = !touchDeckConfig.verticalFishingMode
+                        updateTouchDeckConfig(
+                            touchDeckConfig.copy(
+                                fishingModeActive = true,
+                                verticalFishingMode = nextVertical,
+                            ),
+                        )
+                        touchLastInputFeedback = if (nextVertical) "Vertical Portrait Lock ON" else "Auto-Rotate Fishing ON"
                         touchLastInputTick++
                     },
                     onCycleZoom = cycleDisplayZoom,
@@ -2896,6 +2925,16 @@ fun XServerScreen(
                     lastInputFeedback = touchLastInputFeedback,
                     onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
+                    onToggleVerticalFishing = {
+                        updateTouchDeckConfig(
+                            touchDeckConfig.copy(
+                                fishingModeActive = true,
+                                verticalFishingMode = true,
+                            ),
+                        )
+                        touchLastInputFeedback = "Vertical Portrait Lock ON"
+                        touchLastInputTick++
+                    },
                     onExitFishingMode = {
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = false))
                         touchLastInputFeedback = "Combat Deck ON"
@@ -2925,7 +2964,11 @@ fun XServerScreen(
                     onToggleFishingMode = {
                         touchDeckEditMode = false
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = true))
-                        touchLastInputFeedback = "Fishing Mode ON"
+                        touchLastInputFeedback = if (touchDeckConfig.verticalFishingMode) {
+                            "Vertical Fishing ON"
+                        } else {
+                            "Fishing Mode ON"
+                        }
                         touchLastInputTick++
                     },
                     onCycleZoom = cycleDisplayZoom,

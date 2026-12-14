@@ -116,6 +116,7 @@ fun TouchControlDividerBar(
     onSelectClassClick: () -> Unit,
     onSelectBarPage: (Int) -> Unit,
     onToggleFishingMode: () -> Unit,
+    onToggleVerticalFishing: () -> Unit = {},
     onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
@@ -190,7 +191,14 @@ fun TouchControlDividerBar(
                         activeColor = Color(0xFF34D399),
                         onClick = onToggleTouchMode,
                     )
-                    if (!config.fishingModeActive) {
+                    if (config.fishingModeActive) {
+                        DeckChip(
+                            label = if (config.verticalFishingMode) "VERT LOCK" else "VERT",
+                            active = config.verticalFishingMode,
+                            activeColor = Color(0xFF38BDF8),
+                            onClick = onToggleVerticalFishing,
+                        )
+                    } else {
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             val compactLabel = when (idx) {
                                 0 -> "B1"
@@ -242,7 +250,14 @@ fun TouchControlDividerBar(
                         onClick = onToggleFishingMode,
                     )
 
-                    if (!config.fishingModeActive) {
+                    if (config.fishingModeActive) {
+                        DeckChip(
+                            label = if (config.verticalFishingMode) "VERT LOCK" else "VERT",
+                            active = config.verticalFishingMode,
+                            activeColor = Color(0xFF38BDF8),
+                            onClick = onToggleVerticalFishing,
+                        )
+                    } else {
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             DeckChip(
                                 label = label,
@@ -1531,6 +1546,14 @@ fun TouchDeckSettingsDialog(
 
                 DeckToggleRow("Easy Fishing Mode (One-Thumb Deck)", config.fishingModeActive) {
                     onConfigChange(config.copy(fishingModeActive = it))
+                }
+                DeckToggleRow("Vertical Fishing Mode (Lock Portrait)", config.verticalFishingMode) { enabled ->
+                    onConfigChange(
+                        config.copy(
+                            verticalFishingMode = enabled,
+                            fishingModeActive = if (enabled) true else config.fishingModeActive,
+                        ),
+                    )
                 }
                 DeckToggleRow("Built-in WoWForeverFishing Addon (Next Launch)", config.installFishingAddon) {
                     onConfigChange(config.copy(installFishingAddon = it))

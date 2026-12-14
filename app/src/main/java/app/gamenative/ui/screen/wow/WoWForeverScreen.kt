@@ -575,6 +575,8 @@ fun WoWForeverScreen(
                         }
                         val currentFishingOption = when {
                             !touchDeckConfig.installFishingAddon -> FishingLaunchOption.OFF
+                            touchDeckConfig.fishingModeActive && touchDeckConfig.verticalFishingMode ->
+                                FishingLaunchOption.START_IN_VERTICAL_FISHING
                             touchDeckConfig.fishingModeActive -> FishingLaunchOption.START_IN_FISHING_MODE
                             else -> FishingLaunchOption.ADDON_READY
                         }
@@ -591,13 +593,30 @@ fun WoWForeverScreen(
                                     installFishingAddon = true,
                                     fishingModeActive = false,
                                 )
-                                FishingLaunchOption.START_IN_FISHING_MODE -> touchDeckConfig.copy(
+                                FishingLaunchOption.START_IN_VERTICAL_FISHING -> touchDeckConfig.copy(
+                                    inputStyle = if (touchDeckConfig.inputStyle.supportsTouchDeck) {
+                                        touchDeckConfig.inputStyle
+                                    } else {
+                                        InputPlayStyle.TOUCH_DECK
+                                    },
                                     installFishingAddon = true,
                                     fishingModeActive = true,
+                                    verticalFishingMode = true,
+                                )
+                                FishingLaunchOption.START_IN_FISHING_MODE -> touchDeckConfig.copy(
+                                    inputStyle = if (touchDeckConfig.inputStyle.supportsTouchDeck) {
+                                        touchDeckConfig.inputStyle
+                                    } else {
+                                        InputPlayStyle.TOUCH_DECK
+                                    },
+                                    installFishingAddon = true,
+                                    fishingModeActive = true,
+                                    verticalFishingMode = false,
                                 )
                                 FishingLaunchOption.OFF -> touchDeckConfig.copy(
                                     installFishingAddon = false,
                                     fishingModeActive = false,
+                                    verticalFishingMode = false,
                                 )
                             }
                             touchDeckConfig = updated
@@ -619,6 +638,9 @@ fun WoWForeverScreen(
                             append("${touchDeckConfig.inputStyle.label}: ${touchDeckConfig.inputStyle.description}")
                             if (touchDeckConfig.installFishingAddon) {
                                 append(" Built-in WoWForeverFishing addon auto-installed (F9 Cast/Reel).")
+                            }
+                            if (touchDeckConfig.forcesPortraitForFishing) {
+                                append(" Vertical Portrait Lock active for 1-handed fishing.")
                             }
                         },
                         fontSize = 11.sp,
@@ -1126,7 +1148,8 @@ enum class GameRegion(val label: String) {
 /** The 16:9 render budget, before it's reshaped to the window's aspect ratio. Defaults to the GPU profile's size. */
 private enum class FishingLaunchOption(val label: String, val shortLabel: String) {
     ADDON_READY("Addon Ready (Tap FISH in-game)", "Ready"),
-    START_IN_FISHING_MODE("Launch in Fishing Mode (1-Thumb Deck)", "Fish Mode"),
+    START_IN_VERTICAL_FISHING("Launch in Vertical Fishing (1-Hand Portrait)", "Vertical"),
+    START_IN_FISHING_MODE("Launch in Fishing Mode (Auto Rotate)", "Fish Mode"),
     OFF("Off (Remove Built-in Addon)", "Off"),
 }
 
@@ -1390,6 +1413,7 @@ private fun fitScreenSizeToWindow(
         topRatio = touchDeckConfig.splitRatio,
         fitPortraitTo16By9 = touchDeckConfig.fitPortraitTo16By9,
         forceFlexWide = touchDeckConfig.preferFlexWideAspect && touchDeckConfig.usesTouchControls,
+        forceVerticalSplit = touchDeckConfig.forcesPortraitForFishing,
     )
 }
 

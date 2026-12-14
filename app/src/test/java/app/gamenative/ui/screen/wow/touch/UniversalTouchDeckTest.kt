@@ -223,5 +223,79 @@ class UniversalTouchDeckTest {
         val defaultConfig = TouchDeckConfig()
         assertTrue(defaultConfig.installFishingAddon)
         assertFalse(defaultConfig.fishingModeActive)
+        assertFalse(defaultConfig.verticalFishingMode)
+        assertFalse(defaultConfig.forcesPortraitForFishing)
+    }
+
+    @Test
+    fun verticalFishingMode_forcesPortraitSplitAndCrisp16By9EvenFromLandscape() {
+        val combatVertical = TouchDeckConfig(
+            inputStyle = InputPlayStyle.TOUCH_DECK,
+            layoutMode = TouchLayoutMode.LANDSCAPE_OVERLAY,
+            fishingModeActive = false,
+            verticalFishingMode = true,
+        )
+        assertFalse(combatVertical.forcesPortraitForFishing)
+
+        val controllerVertical = TouchDeckConfig(
+            inputStyle = InputPlayStyle.CONTROLLER,
+            fishingModeActive = true,
+            verticalFishingMode = true,
+        )
+        assertFalse(controllerVertical.forcesPortraitForFishing)
+
+        val activeVertical = TouchDeckConfig(
+            inputStyle = InputPlayStyle.TOUCH_DECK,
+            layoutMode = TouchLayoutMode.LANDSCAPE_OVERLAY,
+            fishingModeActive = true,
+            verticalFishingMode = true,
+        )
+        assertTrue(activeVertical.forcesPortraitForFishing)
+
+        // Even on landscape bounds with OVERLAY combat mode, vertical fishing forces SPLIT_TOP_BOTTOM
+        val presentation = resolveTouchPresentation(
+            mode = activeVertical.effectiveLayoutMode,
+            windowWidthPx = 2400,
+            windowHeightPx = 1080,
+            posture = DevicePostureState(),
+            forceVerticalSplit = activeVertical.forcesPortraitForFishing,
+        )
+        assertEquals(ResolvedTouchPresentation.SPLIT_TOP_BOTTOM, presentation)
+
+        // Clean fullscreen mode stays clean even if forceVerticalSplit is passed
+        assertEquals(
+            ResolvedTouchPresentation.FULLSCREEN_CLEAN,
+            resolveTouchPresentation(
+                mode = TouchLayoutMode.FULLSCREEN_CLEAN,
+                windowWidthPx = 2400,
+                windowHeightPx = 1080,
+                posture = DevicePostureState(),
+                forceVerticalSplit = true,
+            ),
+        )
+
+        // Launching vertical fishing while holding a 20:9 bar phone sideways still renders crisp 16:9
+        val barPhoneRes = fitUniversalScreenSize(
+            baseSize = "1280x720",
+            windowWidth = 2400,
+            windowHeight = 1080,
+            mode = TouchLayoutMode.LANDSCAPE_OVERLAY,
+            fitPortraitTo16By9 = true,
+            forceVerticalSplit = true,
+        )
+        assertEquals("1280x720", barPhoneRes)
+
+        // Near-square foldable launched sideways in vertical fishing fits portrait top half cleanly
+        val foldableRes = fitUniversalScreenSize(
+            baseSize = "1280x720",
+            windowWidth = 2184,
+            windowHeight = 1968,
+            mode = TouchLayoutMode.AUTO,
+            topRatio = 0.50f,
+            fitPortraitTo16By9 = true,
+            forceVerticalSplit = true,
+        )
+        val (fw, fh) = foldableRes.split("x").map { it.toInt() }
+        assertTrue("Expected foldable portrait top aspect ~1.80, got $fw x $fh", fw.toFloat() / fh in 1.72f..1.88f)
     }
 }

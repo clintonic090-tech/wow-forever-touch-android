@@ -73,11 +73,14 @@ fun resolveTouchPresentation(
     windowWidthPx: Int,
     windowHeightPx: Int,
     posture: DevicePostureState,
-): ResolvedTouchPresentation = when (mode) {
-    TouchLayoutMode.SPLIT_TOP_BOTTOM -> ResolvedTouchPresentation.SPLIT_TOP_BOTTOM
-    TouchLayoutMode.LANDSCAPE_OVERLAY -> ResolvedTouchPresentation.LANDSCAPE_OVERLAY
-    TouchLayoutMode.FULLSCREEN_CLEAN -> ResolvedTouchPresentation.FULLSCREEN_CLEAN
-    TouchLayoutMode.AUTO -> when {
+    forceVerticalSplit: Boolean = false,
+): ResolvedTouchPresentation = when {
+    forceVerticalSplit && mode != TouchLayoutMode.FULLSCREEN_CLEAN ->
+        ResolvedTouchPresentation.SPLIT_TOP_BOTTOM
+    mode == TouchLayoutMode.SPLIT_TOP_BOTTOM -> ResolvedTouchPresentation.SPLIT_TOP_BOTTOM
+    mode == TouchLayoutMode.LANDSCAPE_OVERLAY -> ResolvedTouchPresentation.LANDSCAPE_OVERLAY
+    mode == TouchLayoutMode.FULLSCREEN_CLEAN -> ResolvedTouchPresentation.FULLSCREEN_CLEAN
+    else -> when {
         posture.hasHorizontalHinge -> ResolvedTouchPresentation.SPLIT_TOP_BOTTOM
         windowWidthPx > 0 && windowHeightPx > 0 && windowWidthPx > windowHeightPx * 1.35f ->
             ResolvedTouchPresentation.LANDSCAPE_OVERLAY
@@ -165,6 +168,7 @@ fun fitUniversalScreenSize(
     topRatio: Float = 0.50f,
     fitPortraitTo16By9: Boolean = true,
     forceFlexWide: Boolean = false,
+    forceVerticalSplit: Boolean = false,
 ): String {
     if (windowWidth <= 0 || windowHeight <= 0) return baseSize
     val parts = baseSize.lowercase().split("x")
@@ -173,10 +177,17 @@ fun fitUniversalScreenSize(
     val baseHeight = parts[1].trim().toIntOrNull() ?: return baseSize
     if (baseWidth <= 0 || baseHeight <= 0) return baseSize
 
-    val isTallPortraitPhone = windowHeight > windowWidth * 1.35f
-    val isWideLandscapePhone = windowWidth > windowHeight * 1.35f
+    val effectiveWidth = if (forceVerticalSplit) minOf(windowWidth, windowHeight) else windowWidth
+    val effectiveHeight = if (forceVerticalSplit) maxOf(windowWidth, windowHeight) else windowHeight
+    val isTallPortraitPhone = effectiveHeight > effectiveWidth * 1.35f
+    val isWideLandscapePhone = effectiveWidth > effectiveHeight * 1.35f
 
     val targetAspect = when {
+        forceVerticalSplit && isTallPortraitPhone && fitPortraitTo16By9 -> 16f / 9f
+        forceVerticalSplit -> {
+            val topHeight = (effectiveHeight * topRatio.coerceIn(0.36f, 0.62f)).coerceAtLeast(1f)
+            (effectiveWidth.toFloat() / topHeight).coerceIn(1.50f, 2.35f)
+        }
         forceFlexWide -> 2.22f
         mode == TouchLayoutMode.LANDSCAPE_OVERLAY ||
             mode == TouchLayoutMode.FULLSCREEN_CLEAN ||
@@ -186,8 +197,8 @@ fun fitUniversalScreenSize(
         }
         isTallPortraitPhone && fitPortraitTo16By9 -> 16f / 9f
         else -> {
-            val topHeight = (windowHeight * topRatio.coerceIn(0.36f, 0.62f)).coerceAtLeast(1f)
-            (windowWidth.toFloat() / topHeight).coerceIn(1.50f, 2.35f)
+            val topHeight = (effectiveHeight * topRatio.coerceIn(0.36f, 0.62f)).coerceAtLeast(1f)
+            (effectiveWidth.toFloat() / topHeight).coerceIn(1.50f, 2.35f)
         }
     }
 

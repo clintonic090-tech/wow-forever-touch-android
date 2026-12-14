@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,11 +40,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.gamenative.PluviaApp
+import app.gamenative.events.AndroidEvent
+import app.gamenative.ui.enums.Orientation
 import app.gamenative.ui.theme.WowBronze
 import app.gamenative.ui.theme.WowGold
 import app.gamenative.ui.theme.WowMuted
 import com.winlator.xserver.Pointer
 import com.winlator.xserver.XKeycode
+import java.util.EnumSet
 
 /**
  * Interactive preview & customizer accessible directly from the launcher on any Android phone,
@@ -92,7 +97,22 @@ fun TouchDeckPreviewOverlay(
     val controller = remember(previewSink) { TouchX11Controller(previewSink) }
 
     DisposableEffect(controller) {
-        onDispose { controller.releaseAll() }
+        onDispose {
+            controller.releaseAll()
+            PluviaApp.events.emit(AndroidEvent.SetAllowedOrientation(EnumSet.of(Orientation.UNSPECIFIED)))
+        }
+    }
+
+    LaunchedEffect(config.forcesPortraitForFishing) {
+        PluviaApp.events.emit(
+            AndroidEvent.SetAllowedOrientation(
+                if (config.forcesPortraitForFishing) {
+                    EnumSet.of(Orientation.PORTRAIT)
+                } else {
+                    EnumSet.of(Orientation.UNSPECIFIED)
+                },
+            ),
+        )
     }
 
     BoxWithConstraints(
@@ -105,8 +125,14 @@ fun TouchDeckPreviewOverlay(
         val totalHeightPx = constraints.maxHeight
         val cutoutTopPx = WindowInsets.displayCutout.getTop(density)
         val minDividerPx = with(density) { 36.dp.roundToPx() }
-        val presentation = remember(config.layoutMode, totalWidthPx, totalHeightPx, posture) {
-            resolveTouchPresentation(config.layoutMode, totalWidthPx, totalHeightPx, posture)
+        val presentation = remember(config.layoutMode, config.forcesPortraitForFishing, totalWidthPx, totalHeightPx, posture) {
+            resolveTouchPresentation(
+                mode = config.layoutMode,
+                windowWidthPx = totalWidthPx,
+                windowHeightPx = totalHeightPx,
+                posture = posture,
+                forceVerticalSplit = config.forcesPortraitForFishing,
+            )
         }
         val split = remember(totalWidthPx, totalHeightPx, cutoutTopPx, minDividerPx, config.splitRatio, config.fitPortraitTo16By9, posture) {
             computeSplitDisplayLayout(
@@ -119,7 +145,15 @@ fun TouchDeckPreviewOverlay(
                 posture = posture,
             )
         }
-        val previewRes = remember(totalWidthPx, totalHeightPx, config.layoutMode, config.splitRatio, config.fitPortraitTo16By9, config.preferFlexWideAspect) {
+        val previewRes = remember(
+            totalWidthPx,
+            totalHeightPx,
+            config.layoutMode,
+            config.splitRatio,
+            config.fitPortraitTo16By9,
+            config.preferFlexWideAspect,
+            config.forcesPortraitForFishing,
+        ) {
             fitUniversalScreenSize(
                 baseSize = "1280x720",
                 windowWidth = totalWidthPx,
@@ -128,6 +162,7 @@ fun TouchDeckPreviewOverlay(
                 topRatio = config.splitRatio,
                 fitPortraitTo16By9 = config.fitPortraitTo16By9,
                 forceFlexWide = config.preferFlexWideAspect,
+                forceVerticalSplit = config.forcesPortraitForFishing,
             )
         }
 
@@ -168,6 +203,11 @@ fun TouchDeckPreviewOverlay(
                         val next = !config.fishingModeActive
                         onConfigChange(config.copy(fishingModeActive = next))
                         lastEvent = if (next) "Fishing Mode ON (F9 Cast/Reel)" else "Combat Spell Deck ON"
+                    },
+                    onToggleVerticalFishing = {
+                        val nextVert = !config.verticalFishingMode
+                        onConfigChange(config.copy(fishingModeActive = true, verticalFishingMode = nextVert))
+                        lastEvent = if (nextVert) "Vertical Portrait Lock ON (1-Hand Fishing)" else "Auto-Rotate Fishing ON"
                     },
                     onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                     onToggleTouchMode = { lastEvent = "Top touch mode toggled (Direct Tap / Trackpad)" },
@@ -234,6 +274,10 @@ fun TouchDeckPreviewOverlay(
                             lastInputFeedback = null,
                             onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                             onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
+                            onToggleVerticalFishing = {
+                                onConfigChange(config.copy(fishingModeActive = true, verticalFishingMode = true))
+                                lastEvent = "Vertical Portrait Lock ON (1-Hand Fishing)"
+                            },
                             onExitFishingMode = {
                                 onConfigChange(config.copy(fishingModeActive = false))
                                 lastEvent = "Combat Spell Deck ON"
