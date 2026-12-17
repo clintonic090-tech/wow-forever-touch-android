@@ -45,7 +45,7 @@ Walk up to any river or lake and tap **`FISH`** on the control bar (or pick **`F
   - **`LURE` (`Shift+F9`)** — automatically scans your bags and applies your highest-skill fishing lure to your fishing pole.
   - **`POLE` (`Shift+F10`)** — equips your fishing pole from bags and remembers your combat weapons so tapping again swaps them right back on.
   - **`SPLASH SFX` (`F12`)** — boosts SFX to 100% and lowers Music/Ambience so the splash is crystal clear on phone speakers (restores exact volumes when toggled off or on logout).
-  - **`LOOT` (`Shift+F11`)**, **`RECAST` (`F10`)**, **`REEL` (`F11`)**, **`BAGS` (`B`)**, compact step/camera controls, and a crimson **`COMBAT`** button to snap straight back to your 36-spell combat deck in one tap if a mob attacks.
+  - **`LOOT` (`Shift+F11`)**, **`RECAST` (`F10`)**, **`REEL` (`F11`)**, **`BAGS` (`Shift+B` — All Bags)**, compact step/camera controls, and a crimson **`COMBAT`** button to snap straight back to your 36-spell combat deck in one tap if a mob attacks.
   - Also supports `/wff` in chat (including `/wff hud` for a movable in-game catch counter HUD).
 
 ### Adaptive Touch Controls for Every Android Phone
@@ -53,8 +53,9 @@ Walk up to any river or lake and tap **`FISH`** on the control bar (or pick **`F
   - Top display renders crisp widescreen WoW cleanly **below your phone's camera punch-hole cutout** (`16:9` exact fit on tall 20:9/21:9 phones, or `50/50` on foldables/tablets).
   - Bottom half becomes a dedicated **Multi-Touch Spell & Movement Deck** — no fingers blocking the game!
 - **Landscape MMO Overlay Mode (Standard Phones Turned Sideways):**
-  - Rotate any bar phone (Galaxy S23/S24/S25, OnePlus, RedMagic, Poco, etc.) into landscape for **100% fullscreen edge-to-edge WoW** with adjustable-opacity floating thumb controls anchored to the bottom-left and bottom-right corners.
-  - The center screen stays completely open for direct taps, looting, quest text, and menus.
+  - Rotate any bar phone (Galaxy S23/S24/S25, ROG Phone, OnePlus, RedMagic, Poco, etc.) into landscape for **100% fullscreen edge-to-edge WoW** with polished obsidian-and-gold floating thumb controls.
+  - **Live Move & Resize Overlay (`LAYOUT` Mode):** Tap the 4-way Move/Resize icon on the top bar (or open Deck Settings) to **drag any control cluster anywhere on screen** and **independently resize** the Spell Deck (`60%–125%`), Move Stick (`60%–125%`), Top Control Bar (`75%–115%`), Fishing Overlay (`65%–125%`), and opacity (`25%–98%`), or switch 1-tap presets (**Bag Clear**, **Compact**, **Classic**, **Large**) and optionally toggle the right Camera Pad on/off.
+  - **Bag-Safe UX:** Defaults to **Bag Clear** lift so WoW's bottom-right Bag Bar & Micro Menu stay visible underneath, PLUS a 1-tap **`BAGS`** button (and Spell Deck tuck handle) that opens **all your bags (`Shift+B`)** and slides the right-side Spell Deck out of the way so open bag panels are 100% unobstructed and tappable!
 - **Foldable Flex Mode Support:**
   - Automatically detects horizontal hardware hinges (`androidx.window` `FoldingFeature`) on foldables like the Samsung Galaxy Z Fold series, Pixel Fold, and OnePlus Open so controls never sit on the crease.
 - **Zero Controller Required & Hardware Screen Zoom:**

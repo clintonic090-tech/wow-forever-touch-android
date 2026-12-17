@@ -206,6 +206,69 @@ enum class InputPlayStyle(
 }
 
 @Serializable
+enum class OverlayLayoutPreset(
+    val label: String,
+    val spellScale: Float,
+    val moveScale: Float,
+    val topBarScale: Float,
+    val fishingScale: Float,
+    val spellOffsetX: Float,
+    val spellOffsetY: Float,
+    val moveOffsetX: Float,
+    val moveOffsetY: Float,
+    val opacity: Float,
+) {
+    BAG_CLEAR(
+        label = "Bag Clear",
+        spellScale = 0.84f,
+        moveScale = 0.86f,
+        topBarScale = 0.92f,
+        fishingScale = 0.90f,
+        spellOffsetX = 0f,
+        spellOffsetY = -38f,
+        moveOffsetX = 0f,
+        moveOffsetY = 0f,
+        opacity = 0.80f,
+    ),
+    COMPACT(
+        label = "Compact",
+        spellScale = 0.72f,
+        moveScale = 0.76f,
+        topBarScale = 0.84f,
+        fishingScale = 0.78f,
+        spellOffsetX = 0f,
+        spellOffsetY = -42f,
+        moveOffsetX = 0f,
+        moveOffsetY = 0f,
+        opacity = 0.72f,
+    ),
+    CLASSIC(
+        label = "Classic",
+        spellScale = 0.92f,
+        moveScale = 0.92f,
+        topBarScale = 0.95f,
+        fishingScale = 0.94f,
+        spellOffsetX = 0f,
+        spellOffsetY = 0f,
+        moveOffsetX = 0f,
+        moveOffsetY = 0f,
+        opacity = 0.82f,
+    ),
+    LARGE(
+        label = "Large",
+        spellScale = 1.08f,
+        moveScale = 1.06f,
+        topBarScale = 1.02f,
+        fishingScale = 1.06f,
+        spellOffsetX = 0f,
+        spellOffsetY = -32f,
+        moveOffsetX = 0f,
+        moveOffsetY = 0f,
+        opacity = 0.86f,
+    ),
+}
+
+@Serializable
 data class TouchDeckConfig(
     val inputStyle: InputPlayStyle = InputPlayStyle.TOUCH_DECK,
     val layoutMode: TouchLayoutMode = TouchLayoutMode.AUTO,
@@ -217,7 +280,18 @@ data class TouchDeckConfig(
     val splitRatio: Float = 0.50f,
     val fitPortraitTo16By9: Boolean = true,
     val preferFlexWideAspect: Boolean = false,
-    val overlayOpacity: Float = 0.78f,
+    val overlayOpacity: Float = 0.80f,
+    val overlaySpellScale: Float = 0.84f,
+    val overlayMoveScale: Float = 0.86f,
+    val overlayTopBarScale: Float = 0.92f,
+    val overlayFishingScale: Float = 0.90f,
+    val overlaySpellOffsetX: Float = 0f,
+    val overlaySpellOffsetY: Float = -38f,
+    val overlayMoveOffsetX: Float = 0f,
+    val overlayMoveOffsetY: Float = 0f,
+    val overlayTopBarOffsetX: Float = 0f,
+    val overlayTopBarOffsetY: Float = 0f,
+    val showOverlayCameraPad: Boolean = true,
     val swapHands: Boolean = false,
     val strafeMode: Boolean = true,
     val hapticFeedback: Boolean = true,
@@ -264,6 +338,22 @@ data class TouchDeckConfig(
         nextOverrides.remove(selectedClass.name)
         return copy(customOverrides = nextOverrides)
     }
+
+    fun applyOverlayPreset(preset: OverlayLayoutPreset): TouchDeckConfig = copy(
+        overlaySpellScale = preset.spellScale,
+        overlayMoveScale = preset.moveScale,
+        overlayTopBarScale = preset.topBarScale,
+        overlayFishingScale = preset.fishingScale,
+        overlaySpellOffsetX = preset.spellOffsetX,
+        overlaySpellOffsetY = preset.spellOffsetY,
+        overlayMoveOffsetX = preset.moveOffsetX,
+        overlayMoveOffsetY = preset.moveOffsetY,
+        overlayTopBarOffsetX = 0f,
+        overlayTopBarOffsetY = 0f,
+        overlayOpacity = preset.opacity,
+    )
+
+    fun resetOverlayLayout(): TouchDeckConfig = applyOverlayPreset(OverlayLayoutPreset.BAG_CLEAR)
 }
 
 /**
@@ -332,8 +422,9 @@ object FishingDeckActions {
     )
     val OPEN_BAGS = SpellSlot(
         id = "fish_bags",
-        label = "Bags",
+        label = "All Bags",
         key = SpellKey.KEY_B,
+        modifier = SpellModifier.SHIFT,
         glyph = SpellGlyph.SCROLL,
         school = SpellSchoolColor.UTILITY,
         cooldownSeconds = 0.3f,
@@ -537,7 +628,7 @@ object TouchSpellPresets {
     )
 
     private fun utilityBar(): List<SpellSlot> = listOf(
-        slot(2, 0, "Bags", SpellGlyph.SCROLL, SpellSchoolColor.UTILITY, SpellModifier.NONE, SpellKey.KEY_B, cd = 0f),
+        slot(2, 0, "All Bags", SpellGlyph.SCROLL, SpellSchoolColor.UTILITY, SpellModifier.SHIFT, SpellKey.KEY_B, cd = 0f),
         slot(2, 1, "World Map", SpellGlyph.TARGET, SpellSchoolColor.UTILITY, SpellModifier.NONE, SpellKey.KEY_M, cd = 0f),
         slot(2, 2, "Character", SpellGlyph.SHIELD, SpellSchoolColor.UTILITY, SpellModifier.NONE, SpellKey.KEY_C, cd = 0f),
         slot(2, 3, "Spellbook", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE, SpellModifier.NONE, SpellKey.KEY_P, cd = 0f),

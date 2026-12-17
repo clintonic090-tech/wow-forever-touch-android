@@ -492,6 +492,7 @@ fun XServerScreen(
         mutableStateOf(touchDeckConfig.usesTouchControls)
     }
     var touchDeckEditMode by remember { mutableStateOf(false) }
+    var touchDeckLayoutMode by remember { mutableStateOf(false) }
     var showTouchClassPicker by remember { mutableStateOf(false) }
     var showTouchDeckSettings by remember { mutableStateOf(false) }
     var touchSlotToEdit by remember { mutableStateOf<SpellSlot?>(null) }
@@ -2854,6 +2855,7 @@ fun XServerScreen(
                     onSelectBarPage = { page -> updateTouchDeckConfig(touchDeckConfig.copy(activeBarPage = page)) },
                     onToggleFishingMode = {
                         touchDeckEditMode = false
+                        touchDeckLayoutMode = false
                         val nextFish = !touchDeckConfig.fishingModeActive
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = nextFish))
                         touchLastInputFeedback = when {
@@ -2882,6 +2884,7 @@ fun XServerScreen(
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onToggleFullscreen = {
                         touchDeckEditMode = false
+                        touchDeckLayoutMode = false
                         touchDeckSessionVisible = false
                     },
                     onOpenQuickMenu = { showQuickMenu = true },
@@ -2920,12 +2923,19 @@ fun XServerScreen(
                 LandscapeOverlayFishingDeck(
                     config = touchDeckConfig,
                     controller = touchX11Controller,
+                    isLayoutMode = touchDeckLayoutMode,
                     directTouchMode = isTouchscreenModeActive,
                     displayZoom = displayZoom,
                     lastInputFeedback = touchLastInputFeedback,
+                    onConfigChange = updateTouchDeckConfig,
+                    onToggleLayoutMode = {
+                        touchDeckEditMode = false
+                        touchDeckLayoutMode = !touchDeckLayoutMode
+                    },
                     onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleVerticalFishing = {
+                        touchDeckLayoutMode = false
                         updateTouchDeckConfig(
                             touchDeckConfig.copy(
                                 fishingModeActive = true,
@@ -2936,6 +2946,7 @@ fun XServerScreen(
                         touchLastInputTick++
                     },
                     onExitFishingMode = {
+                        touchDeckLayoutMode = false
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = false))
                         touchLastInputFeedback = "Combat Deck ON"
                         touchLastInputTick++
@@ -2944,6 +2955,7 @@ fun XServerScreen(
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onHideOverlay = {
                         touchDeckEditMode = false
+                        touchDeckLayoutMode = false
                         touchDeckSessionVisible = false
                     },
                     onOpenQuickMenu = { showQuickMenu = true },
@@ -2953,6 +2965,7 @@ fun XServerScreen(
                     config = touchDeckConfig,
                     controller = touchX11Controller,
                     isEditMode = touchDeckEditMode,
+                    isLayoutMode = touchDeckLayoutMode,
                     directTouchMode = isTouchscreenModeActive,
                     displayZoom = displayZoom,
                     lastInputFeedback = touchLastInputFeedback,
@@ -2963,6 +2976,7 @@ fun XServerScreen(
                     onSelectClassClick = { showTouchClassPicker = true },
                     onToggleFishingMode = {
                         touchDeckEditMode = false
+                        touchDeckLayoutMode = false
                         updateTouchDeckConfig(touchDeckConfig.copy(fishingModeActive = true))
                         touchLastInputFeedback = if (touchDeckConfig.verticalFishingMode) {
                             "Vertical Fishing ON"
@@ -2974,12 +2988,20 @@ fun XServerScreen(
                     onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
-                    onToggleEditMode = { touchDeckEditMode = !touchDeckEditMode },
+                    onToggleEditMode = {
+                        touchDeckLayoutMode = false
+                        touchDeckEditMode = !touchDeckEditMode
+                    },
+                    onToggleLayoutMode = {
+                        touchDeckEditMode = false
+                        touchDeckLayoutMode = !touchDeckLayoutMode
+                    },
                     onEditSlotRequested = { touchSlotToEdit = it },
                     onShowKeyboard = { imeInputReceiver?.showKeyboard() ?: showSoftKeyboard(view, "touch_overlay_keyboard") },
                     onOpenDeckSettings = { showTouchDeckSettings = true },
                     onHideOverlay = {
                         touchDeckEditMode = false
+                        touchDeckLayoutMode = false
                         touchDeckSessionVisible = false
                     },
                     onOpenQuickMenu = { showQuickMenu = true },
@@ -2988,16 +3010,19 @@ fun XServerScreen(
         }
 
         if (touchDeckConfig.usesTouchControls && !touchDeckSessionVisible && !showQuickMenu) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified,
+            ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp),
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp),
             ) {
                 Surface(
                     onClick = cycleDisplayZoom,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                    color = androidx.compose.ui.graphics.Color(0xCC121A28),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    color = androidx.compose.ui.graphics.Color(0xD80B101C),
                     border = BorderStroke(
                         1.dp,
                         if (displayZoom > 1.05f) androidx.compose.ui.graphics.Color(0xFFFBBF24) else WowGold.copy(alpha = 0.55f),
@@ -3012,23 +3037,44 @@ fun XServerScreen(
                         color = if (displayZoom > 1.05f) androidx.compose.ui.graphics.Color(0xFFFBBF24) else WowGold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+                Surface(
+                    onClick = {
+                        touchX11Controller.tapChord(
+                            SpellModifier.SHIFT,
+                            com.winlator.xserver.XKeycode.KEY_B,
+                            "All Bags",
+                        )
+                    },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    color = androidx.compose.ui.graphics.Color(0xD80B101C),
+                    border = BorderStroke(1.dp, WowGold.copy(alpha = 0.55f)),
+                ) {
+                    Text(
+                        text = "BAGS",
+                        color = androidx.compose.ui.graphics.Color(0xFFFDE68A),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
                 Surface(
                     onClick = { touchDeckSessionVisible = true },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                    color = androidx.compose.ui.graphics.Color(0xCC121A28),
-                    border = BorderStroke(1.dp, WowGold.copy(alpha = 0.75f)),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    color = androidx.compose.ui.graphics.Color(0xE0131C2E),
+                    border = BorderStroke(1.dp, WowGold.copy(alpha = 0.85f)),
                 ) {
                     Text(
                         text = "SPELL DECK",
                         color = WowGold,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
+            }
             }
         }
 
@@ -3215,6 +3261,15 @@ fun XServerScreen(
             TouchDeckSettingsDialog(
                 config = touchDeckConfig,
                 onConfigChange = updateTouchDeckConfig,
+                onEnterLayoutMode = if (showOverlayLayout) {
+                    {
+                        showTouchDeckSettings = false
+                        touchDeckEditMode = false
+                        touchDeckLayoutMode = true
+                    }
+                } else {
+                    null
+                },
                 onDismiss = { showTouchDeckSettings = false },
             )
         }

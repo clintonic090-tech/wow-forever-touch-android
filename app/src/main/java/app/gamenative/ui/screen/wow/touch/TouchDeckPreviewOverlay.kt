@@ -64,6 +64,7 @@ fun TouchDeckPreviewOverlay(
     val posture = rememberDevicePostureState(activity)
     var lastEvent by remember { mutableStateOf("Tap spells, drag stick, or rotate phone to preview Portrait Split & Landscape Overlay") }
     var isEditMode by remember { mutableStateOf(false) }
+    var isLayoutMode by remember { mutableStateOf(false) }
     var showClassPicker by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var editingSlot by remember { mutableStateOf<SpellSlot?>(null) }
@@ -269,16 +270,25 @@ fun TouchDeckPreviewOverlay(
                         LandscapeOverlayFishingDeck(
                             config = config,
                             controller = controller,
+                            isLayoutMode = isLayoutMode,
                             directTouchMode = true,
                             displayZoom = 1.0f,
                             lastInputFeedback = null,
+                            onConfigChange = onConfigChange,
+                            onToggleLayoutMode = {
+                                isEditMode = false
+                                isLayoutMode = !isLayoutMode
+                                lastEvent = if (isLayoutMode) "Layout Mode ON — Drag panels or tap - / + to resize" else "Layout saved"
+                            },
                             onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                             onToggleTouchMode = { lastEvent = "Touch mode toggled (Direct Tap / Trackpad)" },
                             onToggleVerticalFishing = {
+                                isLayoutMode = false
                                 onConfigChange(config.copy(fishingModeActive = true, verticalFishingMode = true))
                                 lastEvent = "Vertical Portrait Lock ON (1-Hand Fishing)"
                             },
                             onExitFishingMode = {
+                                isLayoutMode = false
                                 onConfigChange(config.copy(fishingModeActive = false))
                                 lastEvent = "Combat Spell Deck ON"
                             },
@@ -292,6 +302,7 @@ fun TouchDeckPreviewOverlay(
                             config = config,
                             controller = controller,
                             isEditMode = isEditMode,
+                            isLayoutMode = isLayoutMode,
                             directTouchMode = true,
                             displayZoom = 1.0f,
                             lastInputFeedback = null,
@@ -302,6 +313,7 @@ fun TouchDeckPreviewOverlay(
                             onSelectClassClick = { showClassPicker = true },
                             onToggleFishingMode = {
                                 isEditMode = false
+                                isLayoutMode = false
                                 onConfigChange(config.copy(fishingModeActive = true))
                                 lastEvent = "Fishing Mode ON (F9 Cast/Reel)"
                             },
@@ -324,7 +336,15 @@ fun TouchDeckPreviewOverlay(
                                     SpellModifier.NONE -> Unit
                                 }
                             },
-                            onToggleEditMode = { isEditMode = !isEditMode },
+                            onToggleEditMode = {
+                                isLayoutMode = false
+                                isEditMode = !isEditMode
+                            },
+                            onToggleLayoutMode = {
+                                isEditMode = false
+                                isLayoutMode = !isLayoutMode
+                                lastEvent = if (isLayoutMode) "Layout Mode ON — Drag panels or tap - / + to resize" else "Layout saved"
+                            },
                             onEditSlotRequested = { editingSlot = it },
                             onShowKeyboard = { lastEvent = "Keyboard toggle (opens Android IME in-game)" },
                             onOpenDeckSettings = { showSettings = true },
@@ -363,6 +383,16 @@ fun TouchDeckPreviewOverlay(
             TouchDeckSettingsDialog(
                 config = config,
                 onConfigChange = onConfigChange,
+                onEnterLayoutMode = if (presentation == ResolvedTouchPresentation.LANDSCAPE_OVERLAY) {
+                    {
+                        showSettings = false
+                        isEditMode = false
+                        isLayoutMode = true
+                        lastEvent = "Layout Mode ON — Drag panels or tap - / + to resize"
+                    }
+                } else {
+                    null
+                },
                 onDismiss = { showSettings = false },
             )
         }

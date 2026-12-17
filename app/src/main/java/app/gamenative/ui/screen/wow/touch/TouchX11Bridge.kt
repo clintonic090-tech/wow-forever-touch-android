@@ -250,6 +250,31 @@ class TouchX11Controller(
         }
     }
 
+    fun tapChord(modifier: SpellModifier, key: XKeycode, label: String? = null) {
+        val modKey = modifier.xKeycode
+        if (modKey == null) {
+            tapKey(key, label)
+            return
+        }
+        synchronized(lock) {
+            pressKeyRef(modKey)
+            pressKeyRef(key)
+        }
+        label?.let { onInputFeedback?.invoke(it) }
+        val doRelease: () -> Unit = {
+            synchronized(lock) {
+                releaseKeyRef(key)
+                releaseKeyRef(modKey)
+            }
+        }
+        val scheduler = scheduleDelayed
+        if (scheduler != null && minTapHoldMs > 0L) {
+            scheduler(minTapHoldMs, doRelease)
+        } else {
+            doRelease()
+        }
+    }
+
     fun updateMovementVector(
         normalizedX: Float,
         normalizedY: Float,

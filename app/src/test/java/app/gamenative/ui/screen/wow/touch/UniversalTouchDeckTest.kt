@@ -298,4 +298,37 @@ class UniversalTouchDeckTest {
         val (fw, fh) = foldableRes.split("x").map { it.toInt() }
         assertTrue("Expected foldable portrait top aspect ~1.80, got $fw x $fh", fw.toFloat() / fh in 1.72f..1.88f)
     }
+
+    @Test
+    fun overlayPresetsAndDefaults_keepBagBarClearAndCustomizeScales() {
+        val defaultConfig = TouchDeckConfig()
+        // Default landscape spell deck is lifted above WoW's bottom-right Bag Bar
+        assertTrue("Expected bag-safe negative Y lift by default", defaultConfig.overlaySpellOffsetY <= -30f)
+        assertTrue(defaultConfig.overlaySpellScale in 0.70f..0.95f)
+        assertTrue(defaultConfig.showOverlayCameraPad)
+
+        val compact = defaultConfig.applyOverlayPreset(OverlayLayoutPreset.COMPACT)
+        assertEquals(OverlayLayoutPreset.COMPACT.spellScale, compact.overlaySpellScale, 0.001f)
+        assertEquals(OverlayLayoutPreset.COMPACT.moveScale, compact.overlayMoveScale, 0.001f)
+        assertEquals(OverlayLayoutPreset.COMPACT.spellOffsetY, compact.overlaySpellOffsetY, 0.001f)
+
+        val large = defaultConfig.applyOverlayPreset(OverlayLayoutPreset.LARGE)
+        assertTrue(large.overlaySpellScale > 1.0f)
+        assertTrue(large.overlayMoveScale > 1.0f)
+
+        val customMoved = large.copy(overlayMoveOffsetX = 48f, overlaySpellOffsetX = -60f, overlayTopBarOffsetY = 24f)
+        val reset = customMoved.resetOverlayLayout()
+        assertEquals(0f, reset.overlayMoveOffsetX, 0.001f)
+        assertEquals(0f, reset.overlaySpellOffsetX, 0.001f)
+        assertEquals(0f, reset.overlayTopBarOffsetY, 0.001f)
+        assertEquals(OverlayLayoutPreset.BAG_CLEAR.spellOffsetY, reset.overlaySpellOffsetY, 0.001f)
+
+        // Verify Shift+B opens all bags cleanly
+        val sink = RecordingSink()
+        val controller = TouchX11Controller(sink = sink, minTapHoldMs = 0L)
+        controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_B, "All Bags")
+        assertEquals(listOf("KD:KEY_SHIFT_L", "KD:KEY_B", "KU:KEY_B", "KU:KEY_SHIFT_L"), sink.events)
+        assertEquals(SpellModifier.SHIFT, FishingDeckActions.OPEN_BAGS.modifier)
+        assertEquals(SpellKey.KEY_B, FishingDeckActions.OPEN_BAGS.key)
+    }
 }

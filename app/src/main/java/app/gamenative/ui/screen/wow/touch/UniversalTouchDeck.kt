@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,10 +39,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
@@ -48,6 +53,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -57,6 +63,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +71,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,13 +82,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gamenative.ui.theme.WowBronze
@@ -90,12 +101,18 @@ import com.winlator.xserver.Pointer
 import com.winlator.xserver.XKeycode
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
-private val DeckBackgroundTop = Color(0xFF0B101A)
-private val DeckBackgroundBottom = Color(0xFF06090F)
-private val DeckCardSurface = Color(0xFF121A28)
-private val DeckBorderGold = Color(0xFF8C6B3F)
-private val DeckBorderSubtle = Color(0xFF243247)
+private val DeckBackgroundTop = Color(0xFF0A101B)
+private val DeckBackgroundBottom = Color(0xFF050810)
+private val DeckCardSurface = Color(0xFF0F1726)
+private val DeckCardSurfaceBottom = Color(0xFF090E18)
+private val DeckBorderGold = Color(0xFFA68049)
+private val DeckBorderSubtle = Color(0xFF25354C)
+internal val ObsidianGlassBrush = Brush.verticalGradient(listOf(Color(0xE0101828), Color(0xEE070B13)))
+internal val GoldBevelBorderBrush = Brush.linearGradient(
+    listOf(Color(0xB8F5D487), Color(0x88A67C46), Color(0x553A2B18)),
+)
 
 /**
  * Slim control divider bar sitting between the top WoW display and the bottom spell deck
@@ -133,17 +150,18 @@ fun TouchControlDividerBar(
     }
     val zoomActive = displayZoom > 1.05f
 
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .background(
                 Brush.horizontalGradient(
-                    listOf(Color(0xFF0E1420), Color(0xFF171E2E), Color(0xFF0E1420)),
+                    listOf(Color(0xFF0A101C), Color(0xFF131D2F), Color(0xFF0A101C)),
                 ),
             )
-            .border(BorderStroke(0.75.dp, DeckBorderGold.copy(alpha = 0.55f)))
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .border(BorderStroke(1.dp, GoldBevelBorderBrush))
+            .padding(horizontal = 7.dp, vertical = 4.dp),
     ) {
         val isCompactPortrait = maxWidth < 520.dp
 
@@ -318,6 +336,7 @@ fun TouchControlDividerBar(
             }
         }
     }
+    }
 }
 
 /**
@@ -482,14 +501,15 @@ fun SplitBottomSpellDeck(
 
 /**
  * Floating translucent MMO thumb overlay for standard Android phones held in Landscape.
- * Anchors controls cleanly to TopCenter, BottomStart, and BottomEnd so the entire center
- * game viewport remains 100% open to direct touch taps, looting, and quests.
+ * Supports independent per-cluster resizing, live drag repositioning, 1-tap Bag Clear tucking,
+ * and obsidian-and-gold glass styling so WoW's Bag Bar, open Bags, and center screen stay accessible.
  */
 @Composable
 fun BoxScope.LandscapeOverlaySpellDeck(
     config: TouchDeckConfig,
     controller: TouchX11Controller,
     isEditMode: Boolean,
+    isLayoutMode: Boolean = false,
     directTouchMode: Boolean,
     displayZoom: Float,
     lastInputFeedback: String?,
@@ -503,6 +523,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
     onToggleEditMode: () -> Unit,
+    onToggleLayoutMode: () -> Unit = {},
     onEditSlotRequested: (SpellSlot) -> Unit,
     onShowKeyboard: () -> Unit,
     onOpenDeckSettings: () -> Unit,
@@ -513,78 +534,146 @@ fun BoxScope.LandscapeOverlaySpellDeck(
         config.resolvedSpellsForPage(config.activeBarPage)
     }
     var autoRunVisual by remember { mutableStateOf(false) }
-    val alpha = config.overlayOpacity.coerceIn(0.35f, 0.98f)
+    var rightDeckTucked by remember { mutableStateOf(false) }
+    var bagsModeActive by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isLayoutMode) {
+        if (isLayoutMode) {
+            rightDeckTucked = false
+        }
+    }
+
+    val latestConfig by rememberUpdatedState(config)
+    val latestOnConfigChange by rememberUpdatedState(onConfigChange)
+    val alpha = if (isLayoutMode) 0.96f else config.overlayOpacity.coerceIn(0.25f, 0.98f)
+    val moveScale = config.overlayMoveScale.coerceIn(0.60f, 1.25f)
+    val spellScale = config.overlaySpellScale.coerceIn(0.60f, 1.25f)
+    val topBarScale = config.overlayTopBarScale.coerceIn(0.75f, 1.15f)
+    val density = LocalDensity.current
 
     DisposableEffect(controller) {
         onDispose { controller.releaseAll() }
     }
 
-    // 1. Sleek Top-Center translucent control pill (keeps camera cutout clear)
-    Surface(
-        shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
-        color = Color(0xCC0D1320),
-        border = BorderStroke(1.dp, DeckBorderGold.copy(alpha = 0.65f)),
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .displayCutoutPadding()
-            .padding(horizontal = 8.dp)
-            .alpha(alpha),
-    ) {
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            ClassPresetPill(config.selectedClass, onSelectClassClick)
-            DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), onToggleFishingMode)
-            TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
-                DeckChip(label, config.activeBarPage == idx, WowGold) {
-                    onConfigChange(config.copy(activeBarPage = idx))
-                }
-            }
-            DeckChip(
-                label = when {
-                    displayZoom >= 3.0f -> "3.5x"
-                    displayZoom > 1.05f -> "2.5x"
-                    else -> "ZOOM"
-                },
-                active = displayZoom > 1.05f,
-                activeColor = Color(0xFFFBBF24),
-                onClick = onCycleZoom,
-            )
-            DeckChip(if (directTouchMode) "TAP" else "PAD", directTouchMode, Color(0xFF34D399), onToggleTouchMode)
-            DeckChip("SHF", stickyShift, Color(0xFF60A5FA)) { onToggleModifier(SpellModifier.SHIFT) }
-            DeckChip("CTL", stickyCtrl, Color(0xFFC084FC)) { onToggleModifier(SpellModifier.CTRL) }
-            if (!lastInputFeedback.isNullOrBlank()) {
-                Text(
-                    text = lastInputFeedback,
-                    color = Color(0xFFFDE68A),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-            }
-            BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode)
-            BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard)
-            BarIconButton(Icons.Default.Tune, "Settings", false, onOpenDeckSettings)
-            BarIconButton(Icons.Default.Fullscreen, "Hide Overlay", false, onHideOverlay)
-            BarIconButton(Icons.Default.Menu, "Menu", false, onOpenQuickMenu)
+    val toggleSmartBags: () -> Unit = {
+        controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_B, "All Bags")
+        if (!bagsModeActive) {
+            bagsModeActive = true
+            rightDeckTucked = true
+        } else {
+            bagsModeActive = false
+            rightDeckTucked = false
         }
     }
 
-    // 2. Left thumb cluster: Movement Stick + TAB / JUMP / ENT / AUTO
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+    // 1. Sleek Detached Top-Center Glass Pill (or Live Layout Mode Toolbar)
+    if (isLayoutMode) {
+        OverlayLayoutToolbar(
+            config = config,
+            showCameraToggle = true,
+            onConfigChange = onConfigChange,
+            onDone = onToggleLayoutMode,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .displayCutoutPadding()
+                .padding(top = 6.dp, start = 10.dp, end = 10.dp),
+        )
+    } else {
+        val topOffsetXPx = with(density) { config.overlayTopBarOffsetX.coerceIn(-220f, 220f).dp.roundToPx() }
+        val topOffsetYPx = with(density) { config.overlayTopBarOffsetY.coerceIn(0f, 160f).dp.roundToPx() }
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xDC0B111E),
+            border = BorderStroke(1.dp, GoldBevelBorderBrush),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset { IntOffset(topOffsetXPx, topOffsetYPx) }
+                .displayCutoutPadding()
+                .padding(top = 5.dp, start = 8.dp, end = 8.dp)
+                .alpha(alpha),
+        ) {
+            Row(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = (6f * topBarScale).dp, vertical = (3.5f * topBarScale).dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy((4f * topBarScale).dp),
+            ) {
+                ClassPresetPill(config.selectedClass, onSelectClassClick, uiScale = topBarScale)
+                BarHairlineDivider()
+                DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), uiScale = topBarScale, onClick = onToggleFishingMode)
+                DeckChip(
+                    label = if (bagsModeActive) "BAGS ON" else "BAGS",
+                    active = bagsModeActive,
+                    activeColor = Color(0xFFF59E0B),
+                    onClick = toggleSmartBags,
+                    uiScale = topBarScale,
+                )
+                BarHairlineDivider()
+                TouchSpellPresets.pageLabels.forEachIndexed { idx, _ ->
+                    val shortPage = when (idx) {
+                        0 -> "B1"
+                        1 -> "B2"
+                        else -> "UTIL"
+                    }
+                    DeckChip(shortPage, config.activeBarPage == idx, WowGold, uiScale = topBarScale) {
+                        onConfigChange(config.copy(activeBarPage = idx))
+                        if (rightDeckTucked) rightDeckTucked = false
+                    }
+                }
+                BarHairlineDivider()
+                DeckChip(
+                    label = when {
+                        displayZoom >= 3.0f -> "3.5x"
+                        displayZoom > 1.05f -> "2.5x"
+                        else -> "ZOOM"
+                    },
+                    active = displayZoom > 1.05f,
+                    activeColor = Color(0xFFFBBF24),
+                    onClick = onCycleZoom,
+                    uiScale = topBarScale,
+                )
+                DeckChip(if (directTouchMode) "TAP" else "PAD", directTouchMode, Color(0xFF34D399), uiScale = topBarScale, onClick = onToggleTouchMode)
+                DeckChip("SHF", stickyShift, Color(0xFF60A5FA), uiScale = topBarScale) { onToggleModifier(SpellModifier.SHIFT) }
+                DeckChip("CTL", stickyCtrl, Color(0xFFC084FC), uiScale = topBarScale) { onToggleModifier(SpellModifier.CTRL) }
+                if (!lastInputFeedback.isNullOrBlank()) {
+                    Text(
+                        text = lastInputFeedback,
+                        color = Color(0xFFFDE68A),
+                        fontSize = (9f * topBarScale).coerceIn(8f, 10.5f).sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                }
+                BarHairlineDivider()
+                BarIconButton(Icons.Default.OpenWith, "Resize & Move Overlay", isLayoutMode, onToggleLayoutMode, uiScale = topBarScale)
+                BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode, uiScale = topBarScale)
+                BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard, uiScale = topBarScale)
+                BarIconButton(Icons.Default.Tune, "Settings", false, onOpenDeckSettings, uiScale = topBarScale)
+                BarIconButton(Icons.Default.Fullscreen, "Hide Overlay", false, onHideOverlay, uiScale = topBarScale)
+                BarIconButton(Icons.Default.Menu, "Menu", false, onOpenQuickMenu, uiScale = topBarScale)
+            }
+        }
+    }
+
+    // 2. Movement Thumb Cluster (independently resizable + draggable)
     val moveAlignment = if (config.swapHands) Alignment.BottomEnd else Alignment.BottomStart
     val spellAlignment = if (config.swapHands) Alignment.BottomStart else Alignment.BottomEnd
+    val moveWidthDp = (176f * moveScale).dp
+    val moveHeightDp = (212f * moveScale).dp
+    val moveOffsetXPx = with(density) { config.overlayMoveOffsetX.coerceIn(-360f, 360f).dp.roundToPx() }
+    val moveOffsetYPx = with(density) { config.overlayMoveOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
 
     Box(
         modifier = Modifier
             .align(moveAlignment)
+            .offset { IntOffset(moveOffsetXPx, moveOffsetYPx) }
             .displayCutoutPadding()
             .padding(10.dp)
-            .width(178.dp)
-            .height(216.dp)
+            .width(moveWidthDp)
+            .height(moveHeightDp)
             .alpha(alpha),
     ) {
         MovementCluster(
@@ -597,60 +686,351 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                 controller.tapKey(XKeycode.KEY_NUM_LOCK, "Auto-Run")
             },
             onToggleStrafe = { onConfigChange(config.copy(strafeMode = !config.strafeMode)) },
+            uiScale = moveScale,
             modifier = Modifier.fillMaxSize(),
         )
+        if (isLayoutMode) {
+            OverlayLayoutHandle(
+                label = "MOVE",
+                scale = moveScale,
+                onScaleDelta = { delta ->
+                    val next = (latestConfig.overlayMoveScale + delta).coerceIn(0.60f, 1.25f)
+                    latestOnConfigChange(latestConfig.copy(overlayMoveScale = next))
+                },
+                onDragDeltaDp = { dxDp, dyDp ->
+                    latestOnConfigChange(
+                        latestConfig.copy(
+                            overlayMoveOffsetX = (latestConfig.overlayMoveOffsetX + dxDp).coerceIn(-360f, 360f),
+                            overlayMoveOffsetY = (latestConfig.overlayMoveOffsetY + dyDp).coerceIn(-220f, 40f),
+                        ),
+                    )
+                },
+            )
+        }
     }
 
-    // 3. Right thumb cluster: 4x3 Spell Matrix + Compact Camera Orbit & Mouse strip
-    Row(
-        modifier = Modifier
-            .align(spellAlignment)
-            .displayCutoutPadding()
-            .padding(10.dp)
-            .width(340.dp)
-            .height(216.dp)
-            .alpha(alpha),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        SpellIconMatrix(
-            spells = spells,
-            columns = 4,
-            isEditMode = isEditMode,
-            config = config,
-            controller = controller,
-            onEditSlot = onEditSlotRequested,
-            modifier = Modifier.weight(0.76f).fillMaxHeight(),
-        )
-        CameraAndMouseCluster(
-            sensitivity = config.cameraSensitivity,
-            hapticEnabled = config.hapticFeedback,
-            controller = controller,
-            modifier = Modifier.weight(0.24f).fillMaxHeight(),
-        )
+    // 3. Spell Matrix + Optional Camera Cluster (lifted cleanly above WoW Bag Bar by default + 1-tap tuck)
+    val spellBaseWidth = if (config.showOverlayCameraPad) 334f else 256f
+    val spellWidthDp = (spellBaseWidth * spellScale).dp
+    val spellHeightDp = (212f * spellScale).dp
+    val spellOffsetXPx = with(density) { config.overlaySpellOffsetX.coerceIn(-420f, 220f).dp.roundToPx() }
+    val spellOffsetYPx = with(density) { config.overlaySpellOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
+
+    if (!rightDeckTucked || isLayoutMode) {
+        Box(
+            modifier = Modifier
+                .align(spellAlignment)
+                .offset { IntOffset(spellOffsetXPx, spellOffsetYPx) }
+                .displayCutoutPadding()
+                .padding(10.dp)
+                .width(spellWidthDp)
+                .height(spellHeightDp)
+                .alpha(alpha),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy((5f * spellScale).coerceAtLeast(3f).dp),
+            ) {
+                SpellIconMatrix(
+                    spells = spells,
+                    columns = 4,
+                    isEditMode = isEditMode,
+                    config = config,
+                    controller = controller,
+                    onEditSlot = onEditSlotRequested,
+                    uiScale = spellScale,
+                    onTuckDeck = if (!isLayoutMode && !isEditMode) {
+                        { rightDeckTucked = true }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier
+                        .weight(if (config.showOverlayCameraPad) 0.76f else 1f)
+                        .fillMaxHeight(),
+                )
+                if (config.showOverlayCameraPad) {
+                    CameraAndMouseCluster(
+                        sensitivity = config.cameraSensitivity,
+                        hapticEnabled = config.hapticFeedback,
+                        controller = controller,
+                        uiScale = spellScale,
+                        modifier = Modifier.weight(0.24f).fillMaxHeight(),
+                    )
+                }
+            }
+            if (isLayoutMode) {
+                OverlayLayoutHandle(
+                    label = if (config.showOverlayCameraPad) "SPELLS + CAM" else "SPELLS",
+                    scale = spellScale,
+                    onScaleDelta = { delta ->
+                        val next = (latestConfig.overlaySpellScale + delta).coerceIn(0.60f, 1.25f)
+                        latestOnConfigChange(latestConfig.copy(overlaySpellScale = next))
+                    },
+                    onDragDeltaDp = { dxDp, dyDp ->
+                        latestOnConfigChange(
+                            latestConfig.copy(
+                                overlaySpellOffsetX = (latestConfig.overlaySpellOffsetX + dxDp).coerceIn(-420f, 220f),
+                                overlaySpellOffsetY = (latestConfig.overlaySpellOffsetY + dyDp).coerceIn(-220f, 40f),
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+    } else {
+        // Sleek Bottom-Center restore pill (keeps right-side Bag Bar & open Bag Panels 100% uncovered!)
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .displayCutoutPadding()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (bagsModeActive) {
+                Surface(
+                    onClick = toggleSmartBags,
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xE61A140A),
+                    border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                ) {
+                    Text(
+                        text = "CLOSE BAGS",
+                        color = Color(0xFFFDE68A),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            Surface(
+                onClick = {
+                    rightDeckTucked = false
+                    bagsModeActive = false
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xE60C1322),
+                border = BorderStroke(1.dp, GoldBevelBorderBrush),
+            ) {
+                Text(
+                    text = "SHOW SPELLS",
+                    color = WowGold,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
     }
+    }
+}
+
+@Composable
+internal fun OverlayLayoutToolbar(
+    config: TouchDeckConfig,
+    showCameraToggle: Boolean,
+    onConfigChange: (TouchDeckConfig) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xF00B111E),
+        border = BorderStroke(1.5.dp, WowGold),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = "LAYOUT",
+                color = WowGold,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp,
+            )
+            BarHairlineDivider()
+            OverlayLayoutPreset.entries.forEach { preset ->
+                val isClose = abs(config.overlaySpellScale - preset.spellScale) < 0.03f &&
+                    abs(config.overlaySpellOffsetY - preset.spellOffsetY) < 4f
+                DeckChip(preset.label, isClose, WowGold) {
+                    onConfigChange(config.applyOverlayPreset(preset))
+                }
+            }
+            BarHairlineDivider()
+            DeckChip("BAR-", false, Color(0xFF94A3B8)) {
+                onConfigChange(config.copy(overlayTopBarScale = (config.overlayTopBarScale - 0.06f).coerceIn(0.75f, 1.15f)))
+            }
+            Text(
+                text = "${(config.overlayTopBarScale * 100).roundToInt()}%",
+                color = Color(0xFFE2E8F0),
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            DeckChip("BAR+", false, Color(0xFF94A3B8)) {
+                onConfigChange(config.copy(overlayTopBarScale = (config.overlayTopBarScale + 0.06f).coerceIn(0.75f, 1.15f)))
+            }
+            if (showCameraToggle) {
+                DeckChip(
+                    label = if (config.showOverlayCameraPad) "CAM ON" else "CAM OFF",
+                    active = config.showOverlayCameraPad,
+                    activeColor = Color(0xFF38BDF8),
+                    onClick = { onConfigChange(config.copy(showOverlayCameraPad = !config.showOverlayCameraPad)) },
+                )
+            }
+            DeckChip("RESET", false, Color(0xFFF87171)) {
+                onConfigChange(config.resetOverlayLayout())
+            }
+            Surface(
+                onClick = onDone,
+                shape = RoundedCornerShape(8.dp),
+                color = Color(0xFF15803D),
+                border = BorderStroke(1.dp, Color(0xFF4ADE80)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = "Done", tint = Color.White, modifier = Modifier.size(13.dp))
+                    Text("DONE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OverlayLayoutHandle(
+    label: String,
+    scale: Float,
+    onScaleDelta: (Float) -> Unit,
+    onDragDeltaDp: (Float, Float) -> Unit,
+) {
+    val density = LocalDensity.current
+    val latestOnDrag by rememberUpdatedState(onDragDeltaDp)
+    val latestOnScale by rememberUpdatedState(onScaleDelta)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0x66060B14))
+            .border(BorderStroke(2.dp, WowGold), RoundedCornerShape(14.dp))
+            .pointerInput(Unit) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    val dxDp = dragAmount.x / density.density
+                    val dyDp = dragAmount.y / density.density
+                    latestOnDrag(dxDp, dyDp)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color(0xE80A111D),
+            border = BorderStroke(1.dp, WowGold.copy(alpha = 0.85f)),
+            modifier = Modifier.padding(4.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(Icons.Default.OpenWith, contentDescription = null, tint = WowGold, modifier = Modifier.size(12.dp))
+                    Text(
+                        text = "$label • DRAG",
+                        color = WowGold,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        onClick = { latestOnScale(-0.06f) },
+                        shape = CircleShape,
+                        color = Color(0xFF1E293B),
+                        border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = "−",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
+                        )
+                    }
+                    Text(
+                        text = "${(scale * 100).roundToInt()}%",
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Surface(
+                        onClick = { latestOnScale(0.06f) },
+                        shape = CircleShape,
+                        color = Color(0xFF1E293B),
+                        border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = "+",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BarHairlineDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(16.dp)
+            .background(DeckBorderGold.copy(alpha = 0.35f)),
+    )
 }
 
 @Composable
 private fun ClassPresetPill(
     wowClass: WowClassPreset,
     onClick: () -> Unit,
+    uiScale: Float = 1f,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = wowClass.classColor.copy(alpha = 0.18f),
-        border = BorderStroke(1.dp, wowClass.classColor.copy(alpha = 0.65f)),
+        shape = RoundedCornerShape(9.dp),
+        color = wowClass.classColor.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, wowClass.classColor.copy(alpha = 0.7f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = (7.5f * uiScale).dp, vertical = (4f * uiScale).dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy((4f * uiScale).dp),
         ) {
-            SpellGlyphIcon(wowClass.emblem, wowClass.classColor, Modifier.size(15.dp))
+            SpellGlyphIcon(wowClass.emblem, wowClass.classColor, Modifier.size((14.5f * uiScale).coerceIn(12f, 18f).dp))
             Text(
                 text = wowClass.displayName.uppercase(),
                 color = wowClass.classColor,
-                fontSize = 10.sp,
+                fontSize = (9.8f * uiScale).coerceIn(8.2f, 11.5f).sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -663,20 +1043,21 @@ internal fun DeckChip(
     label: String,
     active: Boolean,
     activeColor: Color,
+    uiScale: Float = 1f,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(7.dp),
-        color = if (active) activeColor.copy(alpha = 0.24f) else Color(0xFF141C2B),
-        border = BorderStroke(1.dp, if (active) activeColor else DeckBorderSubtle),
+        shape = RoundedCornerShape(8.dp),
+        color = if (active) activeColor.copy(alpha = 0.24f) else Color(0xFF131C2B),
+        border = BorderStroke(1.dp, if (active) activeColor else DeckBorderSubtle.copy(alpha = 0.85f)),
     ) {
         Text(
             text = label,
-            color = if (active) Color.White else Color(0xFF94A3B8),
-            fontSize = 10.sp,
+            color = if (active) Color.White else Color(0xFF9FB0C7),
+            fontSize = (9.6f * uiScale).coerceIn(8f, 11.2f).sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = (7.5f * uiScale).dp, vertical = (5.5f * uiScale).dp),
             maxLines = 1,
         )
     }
@@ -688,19 +1069,23 @@ internal fun BarIconButton(
     contentDescription: String,
     active: Boolean,
     onClick: () -> Unit,
+    uiScale: Float = 1f,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(7.dp),
-        color = if (active) WowBronze else Color(0xFF162032),
-        border = BorderStroke(1.dp, if (active) WowGold else DeckBorderSubtle),
+        shape = RoundedCornerShape(8.dp),
+        color = if (active) WowBronze else Color(0xFF141E30),
+        border = BorderStroke(1.dp, if (active) WowGold else DeckBorderSubtle.copy(alpha = 0.9f)),
     ) {
-        Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.size((27f * uiScale).coerceIn(22f, 32f).dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (active) Color.White else WowGold,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size((15.5f * uiScale).coerceIn(13f, 19f).dp),
             )
         }
     }
@@ -715,48 +1100,78 @@ private fun SpellIconMatrix(
     controller: TouchX11Controller,
     onEditSlot: (SpellSlot) -> Unit,
     modifier: Modifier = Modifier,
+    uiScale: Float = 1f,
+    onTuckDeck: (() -> Unit)? = null,
 ) {
     val rows = remember(spells, columns) { spells.chunked(columns) }
+    val gapDp = (4.5f * uiScale).coerceIn(3f, 6f).dp
 
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xE00E1522))
-            .border(
-                BorderStroke(
-                    width = if (isEditMode) 1.5.dp else 1.dp,
-                    color = if (isEditMode) WowGold else DeckBorderGold.copy(alpha = 0.45f),
-                ),
-                RoundedCornerShape(12.dp),
-            )
-            .padding(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        if (isEditMode) {
-            Text(
-                text = "EDIT MODE — TAP ANY ICON TO MATCH YOUR WOW BAR (1-=)",
-                color = WowGold,
-                fontSize = 8.5.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(14.dp))
+                .background(ObsidianGlassBrush)
+                .border(
+                    BorderStroke(
+                        width = if (isEditMode) 1.5.dp else 1.dp,
+                        brush = if (isEditMode) Brush.linearGradient(listOf(WowGold, WowGold)) else GoldBevelBorderBrush,
+                    ),
+                    RoundedCornerShape(14.dp),
+                )
+                .padding(gapDp),
+            verticalArrangement = Arrangement.spacedBy(gapDp),
+        ) {
+            if (isEditMode) {
+                Text(
+                    text = "EDIT MODE — TAP ANY ICON TO MATCH YOUR WOW BAR (1-=)",
+                    color = WowGold,
+                    fontSize = (8.2f * uiScale).coerceIn(7f, 9.5f).sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            rows.forEach { rowSlots ->
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gapDp),
+                ) {
+                    rowSlots.forEach { slot ->
+                        SpellTouchTile(
+                            slot = slot,
+                            isEditMode = isEditMode,
+                            showKeybind = config.showKeybindBadges,
+                            showLabel = config.showSpellNames,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            onEdit = { onEditSlot(slot) },
+                            uiScale = uiScale,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
         }
-        rows.forEach { rowSlots ->
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+
+        // Subtle 1-tap tuck handle in top-right corner so players can clear the right side for Bags/Vendors anytime
+        if (onTuckDeck != null) {
+            Surface(
+                onClick = onTuckDeck,
+                shape = CircleShape,
+                color = Color(0xDC0A101B),
+                border = BorderStroke(1.dp, WowGold.copy(alpha = 0.65f)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-6).dp)
+                    .size(20.dp),
             ) {
-                rowSlots.forEach { slot ->
-                    SpellTouchTile(
-                        slot = slot,
-                        isEditMode = isEditMode,
-                        showKeybind = config.showKeybindBadges,
-                        showLabel = config.showSpellNames,
-                        hapticEnabled = config.hapticFeedback,
-                        controller = controller,
-                        onEdit = { onEditSlot(slot) },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Tuck Spell Deck",
+                        tint = WowGold,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
@@ -774,6 +1189,7 @@ private fun SpellTouchTile(
     controller: TouchX11Controller,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    uiScale: Float = 1f,
 ) {
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
@@ -792,17 +1208,17 @@ private fun SpellTouchTile(
         }
     }
 
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape((10f * uiScale).coerceIn(7f, 12f).dp)
     val borderBrush = if (isPressed) {
-        Brush.linearGradient(listOf(Color(0xFFFFF3C4), WowGold, Color(0xFFFFF3C4)))
+        Brush.linearGradient(listOf(Color(0xFFFFF7D6), WowGold, Color(0xFFFFF7D6)))
     } else if (isEditMode) {
         Brush.linearGradient(listOf(WowGold, WowBronze))
     } else {
         Brush.linearGradient(
             listOf(
-                slot.school.accentColor.copy(alpha = 0.72f),
-                DeckBorderGold.copy(alpha = 0.75f),
-                Color(0xFF2B2218),
+                slot.school.accentColor.copy(alpha = 0.75f),
+                DeckBorderGold.copy(alpha = 0.68f),
+                Color(0xFF231B12),
             ),
         )
     }
@@ -829,25 +1245,47 @@ private fun SpellTouchTile(
 
     Box(
         modifier = modifier
+            .graphicsLayer {
+                val pressScale = if (isPressed) 0.93f else 1f
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
             .background(
                 Brush.verticalGradient(
                     if (isPressed) {
-                        listOf(slot.school.accentColor.copy(alpha = 0.55f), slot.school.topColor)
+                        listOf(slot.school.accentColor.copy(alpha = 0.62f), slot.school.topColor)
                     } else {
                         listOf(slot.school.topColor, slot.school.bottomColor)
                     },
                 ),
             )
-            .border(BorderStroke(if (isPressed) 2.dp else 1.25.dp, borderBrush), shape)
+            .border(BorderStroke(if (isPressed) 1.8.dp else 1.15.dp, borderBrush), shape)
             .then(touchModifier),
     ) {
+        // Subtle glossy jewel top sheen
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.45f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
+                    ),
+                ),
+        )
+
         SpellGlyphIcon(
             glyph = slot.glyph,
             accent = slot.school.accentColor,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 5.dp, bottom = if (showLabel) 15.dp else 5.dp, start = 7.dp, end = 7.dp),
+                .padding(
+                    top = (4.5f * uiScale).coerceIn(2.5f, 6f).dp,
+                    bottom = if (showLabel) (13.5f * uiScale).coerceIn(9f, 16f).dp else (4.5f * uiScale).coerceIn(2.5f, 6f).dp,
+                    start = (6f * uiScale).coerceIn(3f, 8f).dp,
+                    end = (6f * uiScale).coerceIn(3f, 8f).dp,
+                ),
         )
 
         if (cooldownSweep.value > 0.01f && !isEditMode) {
@@ -865,14 +1303,14 @@ private fun SpellTouchTile(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(3.dp)
+                    .padding(2.5.dp)
                     .background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                    .padding(horizontal = (3.5f * uiScale).coerceIn(2.5f, 4.5f).dp, vertical = 0.5.dp),
             ) {
                 Text(
                     text = slot.keybindBadge,
                     color = Color(0xFFFDE68A),
-                    fontSize = 8.5.sp,
+                    fontSize = (8f * uiScale).coerceIn(6.5f, 9.5f).sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                 )
@@ -896,14 +1334,18 @@ private fun SpellTouchTile(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.64f))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.80f)),
+                        ),
+                    )
                     .padding(horizontal = 2.dp, vertical = 1.5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = slot.label,
                     color = Color(0xFFF8FAFC),
-                    fontSize = 9.sp,
+                    fontSize = (8.6f * uiScale).coerceIn(6.8f, 10f).sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -922,13 +1364,17 @@ private fun MovementCluster(
     onToggleAutoRun: () -> Unit,
     onToggleStrafe: () -> Unit,
     modifier: Modifier = Modifier,
+    uiScale: Float = 1f,
 ) {
+    val rowHeight = (29f * uiScale).coerceIn(21f, 35f).dp
+    val showSubLabel = uiScale >= 0.82f
+
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(DeckCardSurface.copy(alpha = 0.92f))
-            .border(BorderStroke(1.dp, DeckBorderSubtle), RoundedCornerShape(12.dp))
-            .padding(5.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(ObsidianGlassBrush)
+            .border(BorderStroke(1.dp, GoldBevelBorderBrush), RoundedCornerShape(14.dp))
+            .padding((5f * uiScale).coerceIn(3.5f, 6.5f).dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -936,20 +1382,31 @@ private fun MovementCluster(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            InstantKeyButton("TAB", "Target", XKeycode.KEY_TAB, Color(0xFFF59E0B), hapticEnabled, controller, Modifier.weight(1f))
+            InstantKeyButton(
+                label = "TAB",
+                subLabel = if (showSubLabel) "Target" else "",
+                key = XKeycode.KEY_TAB,
+                accent = Color(0xFFF59E0B),
+                hapticEnabled = hapticEnabled,
+                controller = controller,
+                buttonHeight = rowHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1f),
+            )
             Surface(
                 onClick = onToggleAutoRun,
                 shape = RoundedCornerShape(8.dp),
-                color = if (autoRunActive) Color(0xFF1E3A5F) else Color(0xFF162030),
+                color = if (autoRunActive) Color(0xFF1B3A63) else Color(0xFF131D2D),
                 border = BorderStroke(1.dp, if (autoRunActive) Color(0xFF60A5FA) else DeckBorderSubtle),
-                modifier = Modifier.weight(1f).height(32.dp),
+                modifier = Modifier.weight(1f).height(rowHeight),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = if (autoRunActive) "RUN ON" else "AUTO",
-                        color = if (autoRunActive) Color(0xFF93C5FD) else WowMuted,
-                        fontSize = 9.sp,
+                        color = if (autoRunActive) Color(0xFF93C5FD) else Color(0xFF9FB0C7),
+                        fontSize = (8.8f * uiScale).coerceIn(7.2f, 10.5f).sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
                 }
             }
@@ -958,28 +1415,49 @@ private fun MovementCluster(
         VirtualMoveJoystick(
             strafeMode = strafeMode,
             controller = controller,
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 3.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp),
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            InstantKeyButton("JUMP", "Space", XKeycode.KEY_SPACE, Color(0xFF34D399), hapticEnabled, controller, Modifier.weight(1.1f))
-            InstantKeyButton("ENT", "Accept", XKeycode.KEY_ENTER, WowGold, hapticEnabled, controller, Modifier.weight(0.85f))
+            InstantKeyButton(
+                label = "JUMP",
+                subLabel = if (showSubLabel) "Space" else "",
+                key = XKeycode.KEY_SPACE,
+                accent = Color(0xFF34D399),
+                hapticEnabled = hapticEnabled,
+                controller = controller,
+                buttonHeight = rowHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1.1f),
+            )
+            InstantKeyButton(
+                label = "ENT",
+                subLabel = if (showSubLabel) "Accept" else "",
+                key = XKeycode.KEY_ENTER,
+                accent = WowGold,
+                hapticEnabled = hapticEnabled,
+                controller = controller,
+                buttonHeight = rowHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(0.85f),
+            )
             Surface(
                 onClick = onToggleStrafe,
                 shape = RoundedCornerShape(8.dp),
-                color = Color(0xFF162030),
-                border = BorderStroke(1.dp, DeckBorderGold.copy(alpha = 0.5f)),
-                modifier = Modifier.weight(0.75f).height(32.dp),
+                color = Color(0xFF131D2D),
+                border = BorderStroke(1.dp, DeckBorderGold.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(0.75f).height(rowHeight),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = if (strafeMode) "Q/E" else "A/D",
                         color = WowGold,
-                        fontSize = 9.sp,
+                        fontSize = (8.5f * uiScale).coerceIn(7f, 10f).sp,
                         fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
                     )
                 }
             }
@@ -1092,35 +1570,38 @@ internal fun CameraAndMouseCluster(
     hapticEnabled: Boolean,
     controller: TouchX11Controller,
     modifier: Modifier = Modifier,
+    uiScale: Float = 1f,
 ) {
     val haptic = LocalHapticFeedback.current
     var orbiting by remember { mutableStateOf(false) }
+    val miniBtnHeight = (24f * uiScale).coerceIn(19f, 30f).dp
+    val showSubLabel = uiScale >= 0.80f
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(DeckCardSurface.copy(alpha = 0.92f))
-            .border(BorderStroke(1.dp, DeckBorderSubtle), RoundedCornerShape(12.dp))
-            .padding(5.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(ObsidianGlassBrush)
+            .border(BorderStroke(1.dp, GoldBevelBorderBrush), RoundedCornerShape(14.dp))
+            .padding((5f * uiScale).coerceIn(3.5f, 6.5f).dp),
+        verticalArrangement = Arrangement.spacedBy((4f * uiScale).coerceIn(2.5f, 5f).dp),
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .background(
                     Brush.verticalGradient(
                         if (orbiting) {
-                            listOf(Color(0xFF283752), Color(0xFF162033))
+                            listOf(Color(0xFF283A58), Color(0xFF131D30))
                         } else {
-                            listOf(Color(0xFF151E2E), Color(0xFF0D131F))
+                            listOf(Color(0xFF141E30), Color(0xFF0A101B))
                         },
                     ),
                 )
                 .border(
-                    BorderStroke(1.dp, if (orbiting) WowGold else DeckBorderGold.copy(alpha = 0.4f)),
-                    RoundedCornerShape(9.dp),
+                    BorderStroke(1.dp, if (orbiting) WowGold else DeckBorderGold.copy(alpha = 0.48f)),
+                    RoundedCornerShape(10.dp),
                 )
                 .pointerInput(sensitivity) {
                     awaitEachGesture {
@@ -1148,32 +1629,83 @@ internal fun CameraAndMouseCluster(
                 },
             contentAlignment = Alignment.Center,
         ) {
+            // Subtle directional orbit indicators
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val c = if (orbiting) WowGold.copy(alpha = 0.55f) else WowGold.copy(alpha = 0.22f)
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val m = 6.dp.toPx()
+                val s = 3.5.dp.toPx()
+                // Top / Bottom / Left / Right micro chevrons
+                drawLine(c, Offset(cx - s, m + s), Offset(cx, m), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(cx + s, m + s), Offset(cx, m), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(cx - s, size.height - m - s), Offset(cx, size.height - m), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(cx + s, size.height - m - s), Offset(cx, size.height - m), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(m + s, cy - s), Offset(m, cy), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(m + s, cy + s), Offset(m, cy), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(size.width - m - s, cy - s), Offset(size.width - m, cy), 1.3.dp.toPx(), StrokeCap.Round)
+                drawLine(c, Offset(size.width - m - s, cy + s), Offset(size.width - m, cy), 1.3.dp.toPx(), StrokeCap.Round)
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = if (orbiting) "LOOK" else "CAM",
-                    color = if (orbiting) WowGold else Color(0xFFCBD5E1),
-                    fontSize = 9.5.sp,
+                    color = if (orbiting) WowGold else Color(0xFFDCE6F2),
+                    fontSize = (9.2f * uiScale).coerceIn(7.5f, 11f).sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.8.sp,
                 )
-                Text(text = "R-Drag", color = WowMuted, fontSize = 8.sp)
+                if (showSubLabel) {
+                    Text(
+                        text = "R-Drag",
+                        color = WowMuted,
+                        fontSize = (7.5f * uiScale).coerceIn(6.5f, 8.8f).sp,
+                    )
+                }
             }
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            ActionMiniButton("L", Color(0xFF60A5FA), {
-                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                controller.clickMouse(Pointer.Button.BUTTON_LEFT)
-            }, Modifier.weight(1f))
-            ActionMiniButton("R", WowGold, {
-                if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                controller.clickMouse(Pointer.Button.BUTTON_RIGHT)
-            }, Modifier.weight(1f))
+            ActionMiniButton(
+                label = "L",
+                accent = Color(0xFF60A5FA),
+                onClick = {
+                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controller.clickMouse(Pointer.Button.BUTTON_LEFT)
+                },
+                buttonHeight = miniBtnHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1f),
+            )
+            ActionMiniButton(
+                label = "R",
+                accent = WowGold,
+                onClick = {
+                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controller.clickMouse(Pointer.Button.BUTTON_RIGHT)
+                },
+                buttonHeight = miniBtnHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1f),
+            )
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            ActionMiniButton("Z+", Color(0xFF94A3B8), { controller.scrollWheel(zoomIn = true) }, Modifier.weight(1f))
-            ActionMiniButton("Z-", Color(0xFF94A3B8), { controller.scrollWheel(zoomIn = false) }, Modifier.weight(1f))
+            ActionMiniButton(
+                label = "Z+",
+                accent = Color(0xFF9FB0C7),
+                onClick = { controller.scrollWheel(zoomIn = true) },
+                buttonHeight = miniBtnHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1f),
+            )
+            ActionMiniButton(
+                label = "Z-",
+                accent = Color(0xFF9FB0C7),
+                onClick = { controller.scrollWheel(zoomIn = false) },
+                buttonHeight = miniBtnHeight,
+                uiScale = uiScale,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -1187,16 +1719,18 @@ private fun InstantKeyButton(
     hapticEnabled: Boolean,
     controller: TouchX11Controller,
     modifier: Modifier = Modifier,
+    buttonHeight: Dp = 32.dp,
+    uiScale: Float = 1f,
 ) {
     val haptic = LocalHapticFeedback.current
     var pressed by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
-            .height(32.dp)
+            .height(buttonHeight)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (pressed) accent.copy(alpha = 0.35f) else Color(0xFF162030))
-            .border(BorderStroke(1.dp, if (pressed) accent else accent.copy(alpha = 0.5f)), RoundedCornerShape(8.dp))
+            .background(if (pressed) accent.copy(alpha = 0.35f) else Color(0xFF131D2D))
+            .border(BorderStroke(1.dp, if (pressed) accent else accent.copy(alpha = 0.52f)), RoundedCornerShape(8.dp))
             .pointerInput(key) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1214,8 +1748,23 @@ private fun InstantKeyButton(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = label, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp)
-            Text(text = subLabel, color = accent.copy(alpha = 0.85f), fontSize = 7.sp, lineHeight = 8.sp)
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = (9.2f * uiScale).coerceIn(7.5f, 10.5f).sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 10.sp,
+                maxLines = 1,
+            )
+            if (subLabel.isNotEmpty()) {
+                Text(
+                    text = subLabel,
+                    color = accent.copy(alpha = 0.85f),
+                    fontSize = (6.8f * uiScale).coerceIn(6f, 7.8f).sp,
+                    lineHeight = 8.sp,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -1226,16 +1775,24 @@ private fun ActionMiniButton(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    buttonHeight: Dp = 26.dp,
+    uiScale: Float = 1f,
 ) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(7.dp),
-        color = Color(0xFF162030),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
-        modifier = modifier.height(26.dp),
+        color = Color(0xFF131D2D),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.48f)),
+        modifier = modifier.height(buttonHeight),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(text = label, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = label,
+                color = accent,
+                fontSize = (8.8f * uiScale).coerceIn(7.2f, 10.2f).sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -1472,21 +2029,102 @@ fun TouchDeckSettingsDialog(
     config: TouchDeckConfig,
     onConfigChange: (TouchDeckConfig) -> Unit,
     onDismiss: () -> Unit,
+    onEnterLayoutMode: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF131D2E),
-        shape = RoundedCornerShape(16.dp),
+        containerColor = Color(0xFF0F1726),
+        shape = RoundedCornerShape(18.dp),
         title = {
-            Text("TOUCH DECK SETTINGS", color = WowGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("TOUCH DECK CUSTOMIZATION", color = WowGold, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, letterSpacing = 0.6.sp)
         },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 440.dp)
+                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                Text("OVERLAY SIZE, POSITION & BAG CLEARANCE", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+
+                if (onEnterLayoutMode != null) {
+                    Button(
+                        onClick = onEnterLayoutMode,
+                        colors = ButtonDefaults.buttonColors(containerColor = WowBronze, contentColor = Color.White),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 9.dp),
+                    ) {
+                        Icon(Icons.Default.OpenWith, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("DRAG & RESIZE OVERLAY LIVE", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    OverlayLayoutPreset.entries.forEach { preset ->
+                        val active = abs(config.overlaySpellScale - preset.spellScale) < 0.03f &&
+                            abs(config.overlaySpellOffsetY - preset.spellOffsetY) < 4f
+                        DeckChip(preset.label, active, WowGold) {
+                            onConfigChange(config.applyOverlayPreset(preset))
+                        }
+                    }
+                }
+
+                SettingsSliderRow(
+                    label = "Spell Deck Size",
+                    valueText = "${(config.overlaySpellScale * 100).roundToInt()}%",
+                    value = config.overlaySpellScale,
+                    range = 0.60f..1.25f,
+                ) { onConfigChange(config.copy(overlaySpellScale = it)) }
+
+                SettingsSliderRow(
+                    label = "Move Stick Size",
+                    valueText = "${(config.overlayMoveScale * 100).roundToInt()}%",
+                    value = config.overlayMoveScale,
+                    range = 0.60f..1.25f,
+                ) { onConfigChange(config.copy(overlayMoveScale = it)) }
+
+                SettingsSliderRow(
+                    label = "Top Control Bar Size",
+                    valueText = "${(config.overlayTopBarScale * 100).roundToInt()}%",
+                    value = config.overlayTopBarScale,
+                    range = 0.75f..1.15f,
+                ) { onConfigChange(config.copy(overlayTopBarScale = it)) }
+
+                SettingsSliderRow(
+                    label = "Fishing Overlay Size",
+                    valueText = "${(config.overlayFishingScale * 100).roundToInt()}%",
+                    value = config.overlayFishingScale,
+                    range = 0.65f..1.25f,
+                ) { onConfigChange(config.copy(overlayFishingScale = it)) }
+
+                SettingsSliderRow(
+                    label = "Overlay Opacity",
+                    valueText = "${(config.overlayOpacity * 100).roundToInt()}%",
+                    value = config.overlayOpacity,
+                    range = 0.25f..0.98f,
+                ) { onConfigChange(config.copy(overlayOpacity = it)) }
+
+                DeckToggleRow("Show Right Camera Pad in Overlay", config.showOverlayCameraPad) {
+                    onConfigChange(config.copy(showOverlayCameraPad = it))
+                }
+
+                OutlinedButton(
+                    onClick = { onConfigChange(config.resetOverlayLayout()) },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 7.dp),
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, tint = WowGold, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Reset Overlay Sizes & Positions (Bag Clear)", color = WowGold, fontSize = 11.sp)
+                }
+
+                HorizontalDivider(color = DeckBorderSubtle)
+
                 Text("CONTROL MODE (GAMEPAD CVAR APPLIES ON NEXT LAUNCH)", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -1530,18 +2168,6 @@ fun TouchDeckSettingsDialog(
                     }
                 }
 
-                Text(
-                    text = "Landscape Overlay Opacity: ${(config.overlayOpacity * 100).toInt()}%",
-                    color = Color(0xFFE2E8F0),
-                    fontSize = 11.sp,
-                )
-                Slider(
-                    value = config.overlayOpacity,
-                    onValueChange = { onConfigChange(config.copy(overlayOpacity = it)) },
-                    valueRange = 0.35f..0.95f,
-                    colors = SliderDefaults.colors(thumbColor = WowGold, activeTrackColor = WowBronze),
-                )
-
                 HorizontalDivider(color = DeckBorderSubtle)
 
                 DeckToggleRow("Easy Fishing Mode (One-Thumb Deck)", config.fishingModeActive) {
@@ -1580,17 +2206,12 @@ fun TouchDeckSettingsDialog(
                     onConfigChange(config.copy(showSpellNames = it))
                 }
 
-                Text(
-                    text = "Camera Orbit Sensitivity: ${"%.1f".format(config.cameraSensitivity)}x",
-                    color = Color(0xFFE2E8F0),
-                    fontSize = 11.sp,
-                )
-                Slider(
+                SettingsSliderRow(
+                    label = "Camera Orbit Sensitivity",
+                    valueText = "${"%.1f".format(config.cameraSensitivity)}x",
                     value = config.cameraSensitivity,
-                    onValueChange = { onConfigChange(config.copy(cameraSensitivity = it)) },
-                    valueRange = 0.6f..3.2f,
-                    colors = SliderDefaults.colors(thumbColor = WowGold, activeTrackColor = WowBronze),
-                )
+                    range = 0.6f..3.2f,
+                ) { onConfigChange(config.copy(cameraSensitivity = it)) }
 
                 OutlinedButton(
                     onClick = { onConfigChange(config.resetCurrentClass()) },
@@ -1612,6 +2233,33 @@ fun TouchDeckSettingsDialog(
             }
         },
     )
+}
+
+@Composable
+private fun SettingsSliderRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, color = Color(0xFFE2E8F0), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            Text(text = valueText, color = WowGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onValueChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(thumbColor = WowGold, activeTrackColor = WowBronze),
+            modifier = Modifier.height(32.dp),
+        )
+    }
 }
 
 @Composable
