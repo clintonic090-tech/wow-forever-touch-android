@@ -331,4 +331,47 @@ class UniversalTouchDeckTest {
         assertEquals(SpellModifier.SHIFT, FishingDeckActions.OPEN_BAGS.modifier)
         assertEquals(SpellKey.KEY_B, FishingDeckActions.OPEN_BAGS.key)
     }
+
+    @Test
+    fun mobileArcPlacements_haveZeroOverlapAndStayWithinBoundsAcrossScalesAndMirroring() {
+        val defaultConfig = TouchDeckConfig()
+        assertEquals(OverlayCombatStyle.MOBILE_ARC, defaultConfig.combatStyle)
+        assertFalse(defaultConfig.topBarCollapsed)
+
+        for (scale in listOf(0.60f, 0.84f, 1.0f, 1.25f)) {
+            for (mirror in listOf(false, true)) {
+                val placements = computeMobileArcSlotPlacements(slotCount = 12, uiScale = scale, mirrorHorizontal = mirror)
+                assertEquals(12, placements.size)
+                assertEquals(0, placements[0].tier)
+                assertTrue("Hero button must be larger than inner rotation buttons", placements[0].diameterDp > placements[1].diameterDp)
+                assertTrue("Inner rotation buttons must be larger than outer arc buttons", placements[1].diameterDp > placements[5].diameterDp)
+
+                val maxW = MOBILE_ARC_BASE_WIDTH_DP * scale
+                val maxH = MOBILE_ARC_BASE_HEIGHT_DP * scale
+                for (p in placements) {
+                    val r = p.diameterDp / 2f
+                    assertTrue("Button ${p.slotIndex} left out of bounds at scale=$scale", p.centerXDp - r >= -0.5f)
+                    assertTrue("Button ${p.slotIndex} right out of bounds at scale=$scale", p.centerXDp + r <= maxW + 0.5f)
+                    assertTrue("Button ${p.slotIndex} top out of bounds at scale=$scale", p.centerYDp - r >= -0.5f)
+                    assertTrue("Button ${p.slotIndex} bottom out of bounds at scale=$scale", p.centerYDp + r <= maxH + 0.5f)
+                }
+
+                // Pairwise zero-overlap check across all 12 circular buttons
+                for (i in placements.indices) {
+                    for (j in i + 1 until placements.size) {
+                        val a = placements[i]
+                        val b = placements[j]
+                        val dx = a.centerXDp - b.centerXDp
+                        val dy = a.centerYDp - b.centerYDp
+                        val dist = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                        val minDist = (a.diameterDp + b.diameterDp) / 2f + 2f * scale
+                        assertTrue(
+                            "Slots ${a.slotIndex} and ${b.slotIndex} overlap at scale=$scale mirror=$mirror (dist=$dist < min=$minDist)",
+                            dist >= minDist,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

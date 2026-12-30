@@ -210,6 +210,9 @@ fun TouchDeckPreviewOverlay(
                         onConfigChange(config.copy(fishingModeActive = true, verticalFishingMode = nextVert))
                         lastEvent = if (nextVert) "Vertical Portrait Lock ON (1-Hand Fishing)" else "Auto-Rotate Fishing ON"
                     },
+                    onToggleBags = {
+                        controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_B, "All Bags")
+                    },
                     onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                     onToggleTouchMode = { lastEvent = "Top touch mode toggled (Direct Tap / Trackpad)" },
                     onToggleModifier = { mod ->

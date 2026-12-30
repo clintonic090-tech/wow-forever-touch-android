@@ -2876,6 +2876,13 @@ fun XServerScreen(
                         touchLastInputFeedback = if (nextVertical) "Vertical Portrait Lock ON" else "Auto-Rotate Fishing ON"
                         touchLastInputTick++
                     },
+                    onToggleBags = {
+                        touchX11Controller.tapChord(
+                            SpellModifier.SHIFT,
+                            com.winlator.xserver.XKeycode.KEY_B,
+                            "All Bags",
+                        )
+                    },
                     onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,

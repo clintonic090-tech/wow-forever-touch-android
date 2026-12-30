@@ -206,6 +206,24 @@ enum class InputPlayStyle(
 }
 
 @Serializable
+enum class OverlayCombatStyle(
+    val label: String,
+    val shortLabel: String,
+    val description: String,
+) {
+    MOBILE_ARC(
+        label = "Mobile Arc (Slabphone)",
+        shortLabel = "ARC",
+        description = "Open MOBA/ARPG thumb-arc with giant primary attack medallion and floating joystick.",
+    ),
+    CLASSIC_GRID(
+        label = "Classic 4x3 Grid",
+        shortLabel = "GRID",
+        description = "Traditional 4x3 WoW action bar grid with boxed movement cluster.",
+    ),
+}
+
+@Serializable
 enum class OverlayLayoutPreset(
     val label: String,
     val spellScale: Float,
@@ -292,6 +310,8 @@ data class TouchDeckConfig(
     val overlayTopBarOffsetX: Float = 0f,
     val overlayTopBarOffsetY: Float = 0f,
     val showOverlayCameraPad: Boolean = true,
+    val combatStyle: OverlayCombatStyle = OverlayCombatStyle.MOBILE_ARC,
+    val topBarCollapsed: Boolean = false,
     val swapHands: Boolean = false,
     val strafeMode: Boolean = true,
     val hapticFeedback: Boolean = true,

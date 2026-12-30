@@ -10,7 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import kotlinx.serialization.Serializable
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -239,3 +242,68 @@ fun rememberDevicePostureState(activity: Activity?): DevicePostureState {
 
     return posture
 }
+
+/**
+ * Pure dp placement for a single circular medallion inside the slabphone Mobile Thumb-Arc deck.
+ * [tier] 0 = Hero primary attack (Slot 1), 1 = Inner core rotation (Slots 2-5), 2 = Outer arc (Slots 6-=).
+ */
+data class MobileArcSlotPlacement(
+    val slotIndex: Int,
+    val centerXDp: Float,
+    val centerYDp: Float,
+    val diameterDp: Float,
+    val tier: Int,
+)
+
+const val MOBILE_ARC_BASE_WIDTH_DP = 240f
+const val MOBILE_ARC_BASE_HEIGHT_DP = 232f
+
+/**
+ * Computes mathematically non-overlapping concentric circular placements for up to 12 spell slots
+ * arranged in a right-thumb (or mirrored left-thumb) MOBA / ARPG radial arc.
+ */
+fun computeMobileArcSlotPlacements(
+    slotCount: Int = 12,
+    uiScale: Float = 1f,
+    mirrorHorizontal: Boolean = false,
+): List<MobileArcSlotPlacement> {
+    if (slotCount <= 0) return emptyList()
+    val scale = uiScale.coerceIn(0.60f, 1.25f)
+    val heroX = 178f
+    val heroY = 166f
+    val innerAnglesDeg = floatArrayOf(196f, 158.7f, 121.3f, 84f)
+    val outerAnglesDeg = floatArrayOf(196f, 176f, 156f, 136f, 116f, 96f, 76f)
+
+    fun polar(radius: Float, angleDeg: Float): Pair<Float, Float> {
+        val rad = angleDeg.toDouble() * PI / 180.0
+        return (heroX + radius * cos(rad).toFloat()) to (heroY - radius * sin(rad).toFloat())
+    }
+
+    val raw = ArrayList<MobileArcSlotPlacement>(slotCount)
+    for (idx in 0 until slotCount.coerceAtMost(12)) {
+        val (bx, by, bd, tier) = when {
+            idx == 0 -> Quad(heroX, heroY, 74f, 0)
+            idx in 1..4 -> {
+                val (x, y) = polar(80f, innerAnglesDeg[idx - 1])
+                Quad(x, y, 46f, 1)
+            }
+            else -> {
+                val (x, y) = polar(136f, outerAnglesDeg[idx - 5])
+                Quad(x, y, 40f, 2)
+            }
+        }
+        val finalX = if (mirrorHorizontal) MOBILE_ARC_BASE_WIDTH_DP - bx else bx
+        raw.add(
+            MobileArcSlotPlacement(
+                slotIndex = idx,
+                centerXDp = finalX * scale,
+                centerYDp = by * scale,
+                diameterDp = bd * scale,
+                tier = tier,
+            ),
+        )
+    }
+    return raw
+}
+
+private data class Quad(val x: Float, val y: Float, val d: Float, val tier: Int)

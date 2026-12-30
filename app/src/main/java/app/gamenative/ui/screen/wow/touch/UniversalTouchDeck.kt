@@ -40,6 +40,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Keyboard
@@ -134,6 +136,7 @@ fun TouchControlDividerBar(
     onSelectBarPage: (Int) -> Unit,
     onToggleFishingMode: () -> Unit,
     onToggleVerticalFishing: () -> Unit = {},
+    onToggleBags: () -> Unit = {},
     onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
@@ -217,6 +220,12 @@ fun TouchControlDividerBar(
                             onClick = onToggleVerticalFishing,
                         )
                     } else {
+                        DeckChip(
+                            label = "BAGS",
+                            active = false,
+                            activeColor = Color(0xFFF59E0B),
+                            onClick = onToggleBags,
+                        )
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             val compactLabel = when (idx) {
                                 0 -> "B1"
@@ -276,6 +285,12 @@ fun TouchControlDividerBar(
                             onClick = onToggleVerticalFishing,
                         )
                     } else {
+                        DeckChip(
+                            label = "BAGS",
+                            active = false,
+                            activeColor = Color(0xFFF59E0B),
+                            onClick = onToggleBags,
+                        )
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             DeckChip(
                                 label = label,
@@ -545,6 +560,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
 
     val latestConfig by rememberUpdatedState(config)
     val latestOnConfigChange by rememberUpdatedState(onConfigChange)
+    val isMobileArc = config.combatStyle == OverlayCombatStyle.MOBILE_ARC
     val alpha = if (isLayoutMode) 0.96f else config.overlayOpacity.coerceIn(0.25f, 0.98f)
     val moveScale = config.overlayMoveScale.coerceIn(0.60f, 1.25f)
     val spellScale = config.overlaySpellScale.coerceIn(0.60f, 1.25f)
@@ -567,11 +583,12 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     }
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-    // 1. Sleek Detached Top-Center Glass Pill (or Live Layout Mode Toolbar)
+    // 1. Sleek Detached Top-Center Glass Pill (Collapsible to mini HUD pill on slabphones!)
     if (isLayoutMode) {
         OverlayLayoutToolbar(
             config = config,
             showCameraToggle = true,
+            showStyleToggle = true,
             onConfigChange = onConfigChange,
             onDone = onToggleLayoutMode,
             modifier = Modifier
@@ -593,76 +610,129 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                 .padding(top = 5.dp, start = 8.dp, end = 8.dp)
                 .alpha(alpha),
         ) {
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = (6f * topBarScale).dp, vertical = (3.5f * topBarScale).dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((4f * topBarScale).dp),
-            ) {
-                ClassPresetPill(config.selectedClass, onSelectClassClick, uiScale = topBarScale)
-                BarHairlineDivider()
-                DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), uiScale = topBarScale, onClick = onToggleFishingMode)
-                DeckChip(
-                    label = if (bagsModeActive) "BAGS ON" else "BAGS",
-                    active = bagsModeActive,
-                    activeColor = Color(0xFFF59E0B),
-                    onClick = toggleSmartBags,
-                    uiScale = topBarScale,
-                )
-                BarHairlineDivider()
-                TouchSpellPresets.pageLabels.forEachIndexed { idx, _ ->
-                    val shortPage = when (idx) {
-                        0 -> "B1"
-                        1 -> "B2"
-                        else -> "UTIL"
+            if (config.topBarCollapsed) {
+                // Ultra-compact slabphone mini HUD pill (clear of FPS HUD, buffs, and minimap!)
+                Row(
+                    modifier = Modifier.padding(horizontal = (6f * topBarScale).dp, vertical = (3.5f * topBarScale).dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy((4.5f * topBarScale).dp),
+                ) {
+                    Surface(
+                        onClick = { onConfigChange(config.copy(topBarCollapsed = false)) },
+                        shape = RoundedCornerShape(9.dp),
+                        color = config.selectedClass.classColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, config.selectedClass.classColor.copy(alpha = 0.7f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = (7f * topBarScale).dp, vertical = (4f * topBarScale).dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            SpellGlyphIcon(config.selectedClass.emblem, config.selectedClass.classColor, Modifier.size((14f * topBarScale).dp))
+                            Text(
+                                text = config.selectedClass.displayName.uppercase(),
+                                color = config.selectedClass.classColor,
+                                fontSize = (9.5f * topBarScale).coerceIn(8f, 11f).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "Expand Bar",
+                                tint = WowGold,
+                                modifier = Modifier.size((14f * topBarScale).dp),
+                            )
+                        }
                     }
-                    DeckChip(shortPage, config.activeBarPage == idx, WowGold, uiScale = topBarScale) {
-                        onConfigChange(config.copy(activeBarPage = idx))
-                        if (rightDeckTucked) rightDeckTucked = false
-                    }
-                }
-                BarHairlineDivider()
-                DeckChip(
-                    label = when {
-                        displayZoom >= 3.0f -> "3.5x"
-                        displayZoom > 1.05f -> "2.5x"
-                        else -> "ZOOM"
-                    },
-                    active = displayZoom > 1.05f,
-                    activeColor = Color(0xFFFBBF24),
-                    onClick = onCycleZoom,
-                    uiScale = topBarScale,
-                )
-                DeckChip(if (directTouchMode) "TAP" else "PAD", directTouchMode, Color(0xFF34D399), uiScale = topBarScale, onClick = onToggleTouchMode)
-                DeckChip("SHF", stickyShift, Color(0xFF60A5FA), uiScale = topBarScale) { onToggleModifier(SpellModifier.SHIFT) }
-                DeckChip("CTL", stickyCtrl, Color(0xFFC084FC), uiScale = topBarScale) { onToggleModifier(SpellModifier.CTRL) }
-                if (!lastInputFeedback.isNullOrBlank()) {
-                    Text(
-                        text = lastInputFeedback,
-                        color = Color(0xFFFDE68A),
-                        fontSize = (9f * topBarScale).coerceIn(8f, 10.5f).sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 2.dp),
+                    DeckChip(
+                        label = if (bagsModeActive) "BAGS ON" else "BAGS",
+                        active = bagsModeActive,
+                        activeColor = Color(0xFFF59E0B),
+                        uiScale = topBarScale,
+                        onClick = toggleSmartBags,
                     )
+                    DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), uiScale = topBarScale, onClick = onToggleFishingMode)
+                    BarIconButton(Icons.Default.Menu, "Menu", false, onOpenQuickMenu, uiScale = topBarScale)
                 }
-                BarHairlineDivider()
-                BarIconButton(Icons.Default.OpenWith, "Resize & Move Overlay", isLayoutMode, onToggleLayoutMode, uiScale = topBarScale)
-                BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode, uiScale = topBarScale)
-                BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard, uiScale = topBarScale)
-                BarIconButton(Icons.Default.Tune, "Settings", false, onOpenDeckSettings, uiScale = topBarScale)
-                BarIconButton(Icons.Default.Fullscreen, "Hide Overlay", false, onHideOverlay, uiScale = topBarScale)
-                BarIconButton(Icons.Default.Menu, "Menu", false, onOpenQuickMenu, uiScale = topBarScale)
+            } else {
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = (6f * topBarScale).dp, vertical = (3.5f * topBarScale).dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy((4f * topBarScale).dp),
+                ) {
+                    BarIconButton(
+                        icon = Icons.Default.ChevronLeft,
+                        contentDescription = "Minimize Bar",
+                        active = false,
+                        onClick = { onConfigChange(config.copy(topBarCollapsed = true)) },
+                        uiScale = topBarScale,
+                    )
+                    ClassPresetPill(config.selectedClass, onSelectClassClick, uiScale = topBarScale)
+                    BarHairlineDivider()
+                    DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), uiScale = topBarScale, onClick = onToggleFishingMode)
+                    DeckChip(
+                        label = if (bagsModeActive) "BAGS ON" else "BAGS",
+                        active = bagsModeActive,
+                        activeColor = Color(0xFFF59E0B),
+                        uiScale = topBarScale,
+                        onClick = toggleSmartBags,
+                    )
+                    BarHairlineDivider()
+                    TouchSpellPresets.pageLabels.forEachIndexed { idx, _ ->
+                        val shortPage = when (idx) {
+                            0 -> "B1"
+                            1 -> "B2"
+                            else -> "UTIL"
+                        }
+                        DeckChip(shortPage, config.activeBarPage == idx, WowGold, uiScale = topBarScale) {
+                            onConfigChange(config.copy(activeBarPage = idx))
+                            if (rightDeckTucked) rightDeckTucked = false
+                        }
+                    }
+                    BarHairlineDivider()
+                    DeckChip(
+                        label = when {
+                            displayZoom >= 3.0f -> "3.5x"
+                            displayZoom > 1.05f -> "2.5x"
+                            else -> "ZOOM"
+                        },
+                        active = displayZoom > 1.05f,
+                        activeColor = Color(0xFFFBBF24),
+                        uiScale = topBarScale,
+                        onClick = onCycleZoom,
+                    )
+                    DeckChip(if (directTouchMode) "TAP" else "PAD", directTouchMode, Color(0xFF34D399), uiScale = topBarScale, onClick = onToggleTouchMode)
+                    DeckChip("SHF", stickyShift, Color(0xFF60A5FA), uiScale = topBarScale) { onToggleModifier(SpellModifier.SHIFT) }
+                    DeckChip("CTL", stickyCtrl, Color(0xFFC084FC), uiScale = topBarScale) { onToggleModifier(SpellModifier.CTRL) }
+                    if (!lastInputFeedback.isNullOrBlank()) {
+                        Text(
+                            text = lastInputFeedback,
+                            color = Color(0xFFFDE68A),
+                            fontSize = (9f * topBarScale).coerceIn(8f, 10.5f).sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                    }
+                    BarHairlineDivider()
+                    BarIconButton(Icons.Default.OpenWith, "Resize & Move Overlay", isLayoutMode, onToggleLayoutMode, uiScale = topBarScale)
+                    BarIconButton(Icons.Default.Edit, "Edit Spells", isEditMode, onToggleEditMode, uiScale = topBarScale)
+                    BarIconButton(Icons.Default.Keyboard, "Keyboard", false, onShowKeyboard, uiScale = topBarScale)
+                    BarIconButton(Icons.Default.Tune, "Settings", false, onOpenDeckSettings, uiScale = topBarScale)
+                    BarIconButton(Icons.Default.Fullscreen, "Hide Overlay", false, onHideOverlay, uiScale = topBarScale)
+                    BarIconButton(Icons.Default.Menu, "Menu", false, onOpenQuickMenu, uiScale = topBarScale)
+                }
             }
         }
     }
 
-    // 2. Movement Thumb Cluster (independently resizable + draggable)
+    // 2. Movement Thumb Zone (Open Floating Mobile Stick in ARC mode, or Classic Boxed Cluster in GRID mode)
     val moveAlignment = if (config.swapHands) Alignment.BottomEnd else Alignment.BottomStart
     val spellAlignment = if (config.swapHands) Alignment.BottomStart else Alignment.BottomEnd
-    val moveWidthDp = (176f * moveScale).dp
-    val moveHeightDp = (212f * moveScale).dp
+    val moveWidthDp = ((if (isMobileArc) 174f else 176f) * moveScale).dp
+    val moveHeightDp = ((if (isMobileArc) 168f else 212f) * moveScale).dp
     val moveOffsetXPx = with(density) { config.overlayMoveOffsetX.coerceIn(-360f, 360f).dp.roundToPx() }
     val moveOffsetYPx = with(density) { config.overlayMoveOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
 
@@ -676,19 +746,36 @@ fun BoxScope.LandscapeOverlaySpellDeck(
             .height(moveHeightDp)
             .alpha(alpha),
     ) {
-        MovementCluster(
-            strafeMode = config.strafeMode,
-            hapticEnabled = config.hapticFeedback,
-            autoRunActive = autoRunVisual,
-            controller = controller,
-            onToggleAutoRun = {
-                autoRunVisual = !autoRunVisual
-                controller.tapKey(XKeycode.KEY_NUM_LOCK, "Auto-Run")
-            },
-            onToggleStrafe = { onConfigChange(config.copy(strafeMode = !config.strafeMode)) },
-            uiScale = moveScale,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (isMobileArc) {
+            MobileFloatingMovementPad(
+                strafeMode = config.strafeMode,
+                hapticEnabled = config.hapticFeedback,
+                autoRunActive = autoRunVisual,
+                mirrorHorizontal = config.swapHands,
+                controller = controller,
+                onToggleAutoRun = {
+                    autoRunVisual = !autoRunVisual
+                    controller.tapKey(XKeycode.KEY_NUM_LOCK, "Auto-Run")
+                },
+                onToggleStrafe = { onConfigChange(config.copy(strafeMode = !config.strafeMode)) },
+                uiScale = moveScale,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            MovementCluster(
+                strafeMode = config.strafeMode,
+                hapticEnabled = config.hapticFeedback,
+                autoRunActive = autoRunVisual,
+                controller = controller,
+                onToggleAutoRun = {
+                    autoRunVisual = !autoRunVisual
+                    controller.tapKey(XKeycode.KEY_NUM_LOCK, "Auto-Run")
+                },
+                onToggleStrafe = { onConfigChange(config.copy(strafeMode = !config.strafeMode)) },
+                uiScale = moveScale,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         if (isLayoutMode) {
             OverlayLayoutHandle(
                 label = "MOVE",
@@ -709,10 +796,17 @@ fun BoxScope.LandscapeOverlaySpellDeck(
         }
     }
 
-    // 3. Spell Matrix + Optional Camera Cluster (lifted cleanly above WoW Bag Bar by default + 1-tap tuck)
-    val spellBaseWidth = if (config.showOverlayCameraPad) 334f else 256f
+    // 3. Spell Thumb Zone (Ergonomic Radial Thumb-Arc in ARC mode, or Classic 4x3 Grid in GRID mode)
+    val arcCamWidth = 56f
+    val spellBaseWidth = when {
+        isMobileArc && config.showOverlayCameraPad -> MOBILE_ARC_BASE_WIDTH_DP + arcCamWidth + 4f
+        isMobileArc -> MOBILE_ARC_BASE_WIDTH_DP
+        config.showOverlayCameraPad -> 334f
+        else -> 256f
+    }
+    val spellBaseHeight = if (isMobileArc) MOBILE_ARC_BASE_HEIGHT_DP else 212f
     val spellWidthDp = (spellBaseWidth * spellScale).dp
-    val spellHeightDp = (212f * spellScale).dp
+    val spellHeightDp = (spellBaseHeight * spellScale).dp
     val spellOffsetXPx = with(density) { config.overlaySpellOffsetX.coerceIn(-420f, 220f).dp.roundToPx() }
     val spellOffsetYPx = with(density) { config.overlaySpellOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
 
@@ -727,40 +821,92 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                 .height(spellHeightDp)
                 .alpha(alpha),
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy((5f * spellScale).coerceAtLeast(3f).dp),
-            ) {
-                SpellIconMatrix(
-                    spells = spells,
-                    columns = 4,
-                    isEditMode = isEditMode,
-                    config = config,
-                    controller = controller,
-                    onEditSlot = onEditSlotRequested,
-                    uiScale = spellScale,
-                    onTuckDeck = if (!isLayoutMode && !isEditMode) {
-                        { rightDeckTucked = true }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier
-                        .weight(if (config.showOverlayCameraPad) 0.76f else 1f)
-                        .fillMaxHeight(),
-                )
-                if (config.showOverlayCameraPad) {
-                    CameraAndMouseCluster(
-                        sensitivity = config.cameraSensitivity,
-                        hapticEnabled = config.hapticFeedback,
+            if (isMobileArc) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy((4f * spellScale).coerceAtLeast(2.5f).dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    if (config.swapHands && config.showOverlayCameraPad) {
+                        CameraAndMouseCluster(
+                            sensitivity = config.cameraSensitivity,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            uiScale = (spellScale * 0.90f).coerceIn(0.60f, 1.15f),
+                            modifier = Modifier
+                                .width((arcCamWidth * spellScale).dp)
+                                .height((174f * spellScale).dp),
+                        )
+                    }
+                    MobileThumbArcDeck(
+                        spells = spells,
+                        isEditMode = isEditMode,
+                        config = config,
                         controller = controller,
+                        onEditSlot = onEditSlotRequested,
                         uiScale = spellScale,
-                        modifier = Modifier.weight(0.24f).fillMaxHeight(),
+                        onTuckDeck = if (!isLayoutMode && !isEditMode) {
+                            { rightDeckTucked = true }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .width((MOBILE_ARC_BASE_WIDTH_DP * spellScale).dp)
+                            .fillMaxHeight(),
                     )
+                    if (!config.swapHands && config.showOverlayCameraPad) {
+                        CameraAndMouseCluster(
+                            sensitivity = config.cameraSensitivity,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            uiScale = (spellScale * 0.90f).coerceIn(0.60f, 1.15f),
+                            modifier = Modifier
+                                .width((arcCamWidth * spellScale).dp)
+                                .height((174f * spellScale).dp),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy((5f * spellScale).coerceAtLeast(3f).dp),
+                ) {
+                    SpellIconMatrix(
+                        spells = spells,
+                        columns = 4,
+                        isEditMode = isEditMode,
+                        config = config,
+                        controller = controller,
+                        onEditSlot = onEditSlotRequested,
+                        uiScale = spellScale,
+                        onTuckDeck = if (!isLayoutMode && !isEditMode) {
+                            { rightDeckTucked = true }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .weight(if (config.showOverlayCameraPad) 0.76f else 1f)
+                            .fillMaxHeight(),
+                    )
+                    if (config.showOverlayCameraPad) {
+                        CameraAndMouseCluster(
+                            sensitivity = config.cameraSensitivity,
+                            hapticEnabled = config.hapticFeedback,
+                            controller = controller,
+                            uiScale = spellScale,
+                            modifier = Modifier.weight(0.24f).fillMaxHeight(),
+                        )
+                    }
                 }
             }
             if (isLayoutMode) {
                 OverlayLayoutHandle(
-                    label = if (config.showOverlayCameraPad) "SPELLS + CAM" else "SPELLS",
+                    label = when {
+                        isMobileArc && config.showOverlayCameraPad -> "ARC + CAM"
+                        isMobileArc -> "MOBILE ARC"
+                        config.showOverlayCameraPad -> "SPELLS + CAM"
+                        else -> "SPELLS"
+                    },
                     scale = spellScale,
                     onScaleDelta = { delta ->
                         val next = (latestConfig.overlaySpellScale + delta).coerceIn(0.60f, 1.25f)
@@ -832,6 +978,7 @@ internal fun OverlayLayoutToolbar(
     onConfigChange: (TouchDeckConfig) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    showStyleToggle: Boolean = false,
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -853,6 +1000,20 @@ internal fun OverlayLayoutToolbar(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.8.sp,
             )
+            if (showStyleToggle) {
+                BarHairlineDivider()
+                val nextStyle = if (config.combatStyle == OverlayCombatStyle.MOBILE_ARC) {
+                    OverlayCombatStyle.CLASSIC_GRID
+                } else {
+                    OverlayCombatStyle.MOBILE_ARC
+                }
+                DeckChip(
+                    label = if (config.combatStyle == OverlayCombatStyle.MOBILE_ARC) "STYLE: ARC" else "STYLE: GRID",
+                    active = true,
+                    activeColor = Color(0xFF34D399),
+                    onClick = { onConfigChange(config.copy(combatStyle = nextStyle)) },
+                )
+            }
             BarHairlineDivider()
             OverlayLayoutPreset.entries.forEach { preset ->
                 val isClose = abs(config.overlaySpellScale - preset.spellScale) < 0.03f &&
@@ -1352,6 +1513,533 @@ private fun SpellTouchTile(
                 )
             }
         }
+    }
+}
+
+/**
+ * Ergonomic slabphone MOBA / ARPG radial thumb-arc combat deck:
+ * - Slot 1: Giant circular primary attack medallion right at the thumb resting spot
+ * - Slots 2-5: Inner core-rotation arc
+ * - Slots 6-=: Outer cooldown/utility arc
+ * Zero heavy rectangular background wall so the game world & bag bar stay open.
+ */
+@Composable
+private fun MobileThumbArcDeck(
+    spells: List<SpellSlot>,
+    isEditMode: Boolean,
+    config: TouchDeckConfig,
+    controller: TouchX11Controller,
+    onEditSlot: (SpellSlot) -> Unit,
+    uiScale: Float,
+    onTuckDeck: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val placements = remember(spells.size, uiScale, config.swapHands) {
+        computeMobileArcSlotPlacements(
+            slotCount = spells.size,
+            uiScale = uiScale,
+            mirrorHorizontal = config.swapHands,
+        )
+    }
+
+    Box(modifier = modifier) {
+        // Subtle translucent radial guide arcs for an authentic mobile ARPG HUD feel
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val scale = uiScale.coerceIn(0.60f, 1.25f)
+            val heroBaseX = if (config.swapHands) MOBILE_ARC_BASE_WIDTH_DP - 178f else 178f
+            val center = Offset(heroBaseX * scale * density, 166f * scale * density)
+            val guideColor = if (isEditMode) WowGold.copy(alpha = 0.35f) else WowGold.copy(alpha = 0.13f)
+            val startAngle = if (config.swapHands) -108f else 160f
+            val sweepAngle = 128f
+            listOf(80f, 136f).forEach { rDp ->
+                val rPx = rDp * scale * density
+                drawArc(
+                    color = guideColor,
+                    startAngle = startAngle,
+                    sweepAngle = sweepAngle,
+                    useCenter = false,
+                    topLeft = Offset(center.x - rPx, center.y - rPx),
+                    size = androidx.compose.ui.geometry.Size(rPx * 2f, rPx * 2f),
+                    style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
+
+        if (isEditMode) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = Color(0xE00A101C),
+                border = BorderStroke(1.dp, WowGold),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 2.dp),
+            ) {
+                Text(
+                    text = "EDIT — TAP ANY SPELL",
+                    color = WowGold,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+        }
+
+        placements.forEach { placement ->
+            val slot = spells.getOrNull(placement.slotIndex) ?: return@forEach
+            val leftDp = (placement.centerXDp - placement.diameterDp / 2f).dp
+            val topDp = (placement.centerYDp - placement.diameterDp / 2f).dp
+            CircularSpellMedallion(
+                slot = slot,
+                tier = placement.tier,
+                isEditMode = isEditMode,
+                showKeybind = config.showKeybindBadges,
+                showLabel = config.showSpellNames,
+                hapticEnabled = config.hapticFeedback,
+                controller = controller,
+                onEdit = { onEditSlot(slot) },
+                uiScale = uiScale,
+                modifier = Modifier
+                    .offset(x = leftDp, y = topDp)
+                    .size(placement.diameterDp.dp),
+            )
+        }
+
+        // Subtle 1-tap tuck handle to clear the right arc for Bags/Vendors anytime
+        if (onTuckDeck != null) {
+            Surface(
+                onClick = onTuckDeck,
+                shape = CircleShape,
+                color = Color(0xDC0A101B),
+                border = BorderStroke(1.dp, WowGold.copy(alpha = 0.65f)),
+                modifier = Modifier
+                    .align(if (config.swapHands) Alignment.TopStart else Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(20.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Tuck Spell Arc",
+                        tint = WowGold,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircularSpellMedallion(
+    slot: SpellSlot,
+    tier: Int,
+    isEditMode: Boolean,
+    showKeybind: Boolean,
+    showLabel: Boolean,
+    hapticEnabled: Boolean,
+    controller: TouchX11Controller,
+    onEdit: () -> Unit,
+    uiScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    var isPressed by remember { mutableStateOf(false) }
+    var castPulseCount by remember { mutableIntStateOf(0) }
+    val cooldownSweep = remember { Animatable(0f) }
+
+    LaunchedEffect(castPulseCount) {
+        if (castPulseCount == 0) return@LaunchedEffect
+        val durationMs = ((slot.cooldownSeconds.coerceIn(0f, 15f)) * 1000f).toInt()
+        if (durationMs > 0) {
+            cooldownSweep.snapTo(1f)
+            cooldownSweep.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
+            )
+        }
+    }
+
+    val isHero = tier == 0
+    val borderWidth = when {
+        isPressed -> 2.4.dp
+        isHero -> 2.2.dp
+        tier == 1 -> 1.6.dp
+        else -> 1.25.dp
+    }
+    val borderBrush = when {
+        isPressed -> Brush.linearGradient(listOf(Color(0xFFFFF8DC), WowGold, Color(0xFFFFF8DC)))
+        isEditMode -> Brush.linearGradient(listOf(WowGold, WowBronze))
+        isHero -> Brush.linearGradient(listOf(Color(0xFFFFEEB0), WowGold, Color(0xFF9A6F32)))
+        else -> Brush.linearGradient(
+            listOf(
+                slot.school.accentColor.copy(alpha = 0.85f),
+                DeckBorderGold.copy(alpha = 0.72f),
+                Color(0xFF1F1810),
+            ),
+        )
+    }
+
+    val touchModifier = if (isEditMode) {
+        Modifier.clickable(onClick = onEdit)
+    } else {
+        Modifier.pointerInput(slot) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                isPressed = true
+                if (hapticEnabled) {
+                    haptic.performHapticFeedback(
+                        if (isHero) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                    )
+                }
+                controller.pressSpellSlot(slot)
+                castPulseCount++
+                try {
+                    waitForUpOrCancellation()
+                } finally {
+                    isPressed = false
+                    controller.releaseSpellSlot(slot.id)
+                }
+            }
+        }
+    }
+
+    val shouldShowLabel = showLabel && when (tier) {
+        0 -> true
+        1 -> uiScale >= 0.70f
+        else -> uiScale >= 0.80f
+    }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                val pressScale = if (isPressed) 0.90f else 1f
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    if (isPressed) {
+                        listOf(slot.school.accentColor.copy(alpha = 0.75f), slot.school.topColor)
+                    } else if (isHero) {
+                        listOf(slot.school.topColor.copy(alpha = 0.96f), Color(0xFF0A0F1A))
+                    } else {
+                        listOf(slot.school.topColor.copy(alpha = 0.92f), slot.school.bottomColor.copy(alpha = 0.95f))
+                    },
+                ),
+            )
+            .border(BorderStroke(borderWidth, borderBrush), CircleShape)
+            .then(touchModifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Glossy upper dome jewel sheen
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.46f)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = if (isHero) 0.22f else 0.14f), Color.Transparent),
+                    ),
+                ),
+        )
+
+        val glyphPadding = when (tier) {
+            0 -> (14f * uiScale).coerceIn(9f, 18f).dp
+            1 -> (9.5f * uiScale).coerceIn(6f, 13f).dp
+            else -> (8.5f * uiScale).coerceIn(5.5f, 11.5f).dp
+        }
+        SpellGlyphIcon(
+            glyph = slot.glyph,
+            accent = slot.school.accentColor,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = glyphPadding,
+                    end = glyphPadding,
+                    top = if (showKeybind) glyphPadding else (glyphPadding * 0.85f),
+                    bottom = if (shouldShowLabel) (glyphPadding * 1.15f) else glyphPadding,
+                ),
+        )
+
+        if (cooldownSweep.value > 0.01f && !isEditMode) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawArc(
+                    color = Color.Black.copy(alpha = 0.50f),
+                    startAngle = -90f,
+                    sweepAngle = 360f * cooldownSweep.value,
+                    useCenter = true,
+                )
+            }
+        }
+
+        if (showKeybind) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = if (isHero) 4.dp else 2.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = if (isHero) 4.5.dp else 3.dp, vertical = 0.5.dp),
+            ) {
+                Text(
+                    text = slot.keybindBadge,
+                    color = Color(0xFFFDE68A),
+                    fontSize = (when (tier) {
+                        0 -> 8.5f
+                        1 -> 7.2f
+                        else -> 6.5f
+                    } * uiScale).coerceIn(6f, 10f).sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        if (isEditMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(if (isHero) 7.dp else 3.dp)
+                    .background(WowBronze.copy(alpha = 0.95f), CircleShape)
+                    .padding(2.5.dp),
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(8.dp))
+            }
+        }
+
+        if (shouldShowLabel) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
+                        ),
+                    )
+                    .padding(
+                        horizontal = if (isHero) 6.dp else 3.dp,
+                        vertical = if (isHero) 4.dp else 2.dp,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = slot.label,
+                    color = Color(0xFFF8FAFC),
+                    fontSize = (when (tier) {
+                        0 -> 9.2f
+                        1 -> 7.4f
+                        else -> 6.6f
+                    } * uiScale).coerceIn(6f, 10.5f).sp,
+                    fontWeight = if (isHero) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Open, box-free floating mobile thumbstick & satellite controls for slabphones.
+ * Leaves guild chat, party frames, and left-side HUD dramatically more visible than a solid box.
+ */
+@Composable
+private fun MobileFloatingMovementPad(
+    strafeMode: Boolean,
+    hapticEnabled: Boolean,
+    autoRunActive: Boolean,
+    mirrorHorizontal: Boolean,
+    controller: TouchX11Controller,
+    onToggleAutoRun: () -> Unit,
+    onToggleStrafe: () -> Unit,
+    uiScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val pillHeight = (25f * uiScale).coerceIn(20f, 32f).dp
+    val stickDiameter = (118f * uiScale).coerceIn(78f, 150f).dp
+    val jumpDiameter = (46f * uiScale).coerceIn(34f, 60f).dp
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = if (mirrorHorizontal) Alignment.End else Alignment.Start,
+    ) {
+        // Floating top satellite pills (TAB Target | AUTO Run | Q/E Strafe)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy((4.5f * uiScale).coerceIn(3f, 6f).dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            InstantKeyButton(
+                label = "TAB",
+                subLabel = "",
+                key = XKeycode.KEY_TAB,
+                accent = Color(0xFFF59E0B),
+                hapticEnabled = hapticEnabled,
+                controller = controller,
+                buttonHeight = pillHeight,
+                uiScale = uiScale,
+                modifier = Modifier.width((48f * uiScale).coerceIn(36f, 62f).dp),
+            )
+            Surface(
+                onClick = onToggleAutoRun,
+                shape = RoundedCornerShape(10.dp),
+                color = if (autoRunActive) Color(0xD81B3A63) else Color(0xB80C1320),
+                border = BorderStroke(1.dp, if (autoRunActive) Color(0xFF60A5FA) else DeckBorderGold.copy(alpha = 0.45f)),
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = (8f * uiScale).dp),
+                ) {
+                    Text(
+                        text = if (autoRunActive) "RUN" else "AUTO",
+                        color = if (autoRunActive) Color(0xFF93C5FD) else Color(0xFFCBD5E1),
+                        fontSize = (8.6f * uiScale).coerceIn(7.2f, 10.2f).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Surface(
+                onClick = onToggleStrafe,
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xB80C1320),
+                border = BorderStroke(1.dp, DeckBorderGold.copy(alpha = 0.55f)),
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = (7.5f * uiScale).dp),
+                ) {
+                    Text(
+                        text = if (strafeMode) "Q/E" else "A/D",
+                        color = WowGold,
+                        fontSize = (8.4f * uiScale).coerceIn(7f, 10f).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // Open circular floating joystick + circular JUMP & ENT satellites
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy((6f * uiScale).coerceIn(4f, 8f).dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            val stickNode: @Composable () -> Unit = {
+                Box(
+                    modifier = Modifier
+                        .size(stickDiameter)
+                        .clip(CircleShape)
+                        .background(Color(0x66060A13))
+                        .border(BorderStroke(1.dp, DeckBorderGold.copy(alpha = 0.35f)), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VirtualMoveJoystick(
+                        strafeMode = strafeMode,
+                        controller = controller,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            val jumpAndEntColumn: @Composable () -> Unit = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy((6f * uiScale).coerceIn(4f, 8f).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    InstantKeyButton(
+                        label = "ENT",
+                        subLabel = "",
+                        key = XKeycode.KEY_ENTER,
+                        accent = WowGold,
+                        hapticEnabled = hapticEnabled,
+                        controller = controller,
+                        buttonHeight = pillHeight,
+                        uiScale = uiScale,
+                        modifier = Modifier.width(jumpDiameter),
+                    )
+                    // Circular emerald JUMP button right beside the thumbstick
+                    CircularInstantKeyButton(
+                        label = "JUMP",
+                        key = XKeycode.KEY_SPACE,
+                        accent = Color(0xFF34D399),
+                        hapticEnabled = hapticEnabled,
+                        controller = controller,
+                        uiScale = uiScale,
+                        modifier = Modifier.size(jumpDiameter),
+                    )
+                }
+            }
+
+            if (mirrorHorizontal) {
+                jumpAndEntColumn()
+                stickNode()
+            } else {
+                stickNode()
+                jumpAndEntColumn()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircularInstantKeyButton(
+    label: String,
+    key: XKeycode,
+    accent: Color,
+    hapticEnabled: Boolean,
+    controller: TouchX11Controller,
+    uiScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    var pressed by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                val s = if (pressed) 0.90f else 1f
+                scaleX = s
+                scaleY = s
+            }
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    if (pressed) {
+                        listOf(accent.copy(alpha = 0.55f), Color(0xFF0A1F18))
+                    } else {
+                        listOf(Color(0xD80E201D), Color(0xE8070D14))
+                    },
+                ),
+            )
+            .border(BorderStroke(if (pressed) 2.dp else 1.4.dp, if (pressed) Color.White else accent.copy(alpha = 0.78f)), CircleShape)
+            .pointerInput(key) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    if (hapticEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    controller.pressKeyRef(key)
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        controller.releaseKeyRef(key)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = (9f * uiScale).coerceIn(7.5f, 10.8f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
     }
 }
 
@@ -2045,6 +2733,23 @@ fun TouchDeckSettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                Text("COMBAT OVERLAY STYLE (SLABPHONES)", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OverlayCombatStyle.entries.forEach { style ->
+                        DeckChip(style.label, config.combatStyle == style, Color(0xFF34D399)) {
+                            onConfigChange(config.copy(combatStyle = style))
+                        }
+                    }
+                }
+                Text(
+                    text = config.combatStyle.description,
+                    color = WowMuted,
+                    fontSize = 10.sp,
+                )
+
                 Text("OVERLAY SIZE, POSITION & BAG CLEARANCE", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
 
                 if (onEnterLayoutMode != null) {
@@ -2111,6 +2816,9 @@ fun TouchDeckSettingsDialog(
 
                 DeckToggleRow("Show Right Camera Pad in Overlay", config.showOverlayCameraPad) {
                     onConfigChange(config.copy(showOverlayCameraPad = it))
+                }
+                DeckToggleRow("Collapse Top Bar to Compact Mini Pill", config.topBarCollapsed) {
+                    onConfigChange(config.copy(topBarCollapsed = it))
                 }
 
                 OutlinedButton(
