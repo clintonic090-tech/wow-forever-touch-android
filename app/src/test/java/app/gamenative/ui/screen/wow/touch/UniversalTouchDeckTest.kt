@@ -437,4 +437,17 @@ class UniversalTouchDeckTest {
         assertEquals(OverlayLayoutPreset.BAG_CLEAR.camOffsetX, reset.overlayCamOffsetX, 0.001f)
         assertEquals(OverlayLayoutPreset.BAG_CLEAR.camOffsetY, reset.overlayCamOffsetY, 0.001f)
     }
+
+    @Test
+    fun hideWowActionBarsToggle_dispatchesShiftF12ChordCleanly() {
+        val sink = RecordingSink()
+        val controller = TouchX11Controller(sink = sink, minTapHoldMs = 0L)
+        val cfg = TouchDeckConfig()
+        assertFalse(cfg.hideGameActionBars)
+        assertEquals(SpellModifier.SHIFT, FishingDeckActions.TOGGLE_WOW_ACTION_BARS.modifier)
+        assertEquals(SpellKey.KEY_F12, FishingDeckActions.TOGGLE_WOW_ACTION_BARS.key)
+
+        controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_F12, "Hide WoW Bars")
+        assertEquals(listOf("KD:KEY_SHIFT_L", "KD:KEY_F12", "KU:KEY_F12", "KU:KEY_SHIFT_L"), sink.events)
+    }
 }

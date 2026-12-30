@@ -213,6 +213,11 @@ fun TouchDeckPreviewOverlay(
                     onToggleBags = {
                         controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_B, "All Bags")
                     },
+                    onToggleWowActionBars = {
+                        val nextHidden = !config.hideGameActionBars
+                        controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_F12, if (nextHidden) "Hide WoW Bars" else "Show WoW Bars")
+                        onConfigChange(config.copy(hideGameActionBars = nextHidden))
+                    },
                     onCycleZoom = { lastEvent = "In-game display zoom cycles 1x -> 2.5x -> 3.5x" },
                     onToggleTouchMode = { lastEvent = "Top touch mode toggled (Direct Tap / Trackpad)" },
                     onToggleModifier = { mod ->
@@ -396,6 +401,11 @@ fun TouchDeckPreviewOverlay(
                     }
                 } else {
                     null
+                },
+                onToggleWowActionBars = {
+                    val nextHidden = !config.hideGameActionBars
+                    controller.tapChord(SpellModifier.SHIFT, XKeycode.KEY_F12, if (nextHidden) "Hide WoW Bars" else "Show WoW Bars")
+                    onConfigChange(config.copy(hideGameActionBars = nextHidden))
                 },
                 onDismiss = { showSettings = false },
             )

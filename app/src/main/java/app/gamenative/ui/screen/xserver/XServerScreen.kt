@@ -2883,6 +2883,15 @@ fun XServerScreen(
                             "All Bags",
                         )
                     },
+                    onToggleWowActionBars = {
+                        val nextHidden = !touchDeckConfig.hideGameActionBars
+                        touchX11Controller.tapChord(
+                            SpellModifier.SHIFT,
+                            com.winlator.xserver.XKeycode.KEY_F12,
+                            if (nextHidden) "Hide WoW Bars" else "Show WoW Bars",
+                        )
+                        updateTouchDeckConfig(touchDeckConfig.copy(hideGameActionBars = nextHidden))
+                    },
                     onCycleZoom = cycleDisplayZoom,
                     onToggleTouchMode = toggleTopTouchMode,
                     onToggleModifier = toggleTouchModifier,
@@ -3277,6 +3286,15 @@ fun XServerScreen(
                     }
                 } else {
                     null
+                },
+                onToggleWowActionBars = {
+                    val nextHidden = !touchDeckConfig.hideGameActionBars
+                    touchX11Controller.tapChord(
+                        SpellModifier.SHIFT,
+                        com.winlator.xserver.XKeycode.KEY_F12,
+                        if (nextHidden) "Hide WoW Bars" else "Show WoW Bars",
+                    )
+                    updateTouchDeckConfig(touchDeckConfig.copy(hideGameActionBars = nextHidden))
                 },
                 onDismiss = { showTouchDeckSettings = false },
             )

@@ -7,6 +7,7 @@
 --   SHIFT-F9  : Apply best Fishing Lure from bags to Main Hand pole (slot 16)
 --   SHIFT-F10 : Swap Fishing Pole <-> saved Combat Weapons
 --   SHIFT-F11 : Toggle Auto-Loot
+--   SHIFT-F12 : Toggle In-Game Action Bars Hidden / Shown (keeps 1-= touch binds active!)
 
 local ADDON_NAME = ...
 
@@ -80,6 +81,7 @@ local lureRefreshPending = false
 
 local coreFrame = CreateFrame("Frame", "WFFishCoreFrame")
 local bindingOwner = CreateFrame("Frame", "WFFishBindingOwner")
+local uiBindingOwner = CreateFrame("Frame", "WFFishUiBindingOwner")
 
 -- Secure buttons executed via override keybindings.
 -- Syncs click registration to ActionButtonUseKeyDown ("AnyDown" vs "AnyUp") so each
@@ -95,8 +97,9 @@ lureBtn:SetAttribute("macrotext", "")
 local poleBtn = CreateFrame("Button", "WFFishPoleBtn", UIParent)
 local audioBtn = CreateFrame("Button", "WFFishAudioBtn", UIParent)
 local lootBtn = CreateFrame("Button", "WFFishLootBtn", UIParent)
+local hideBarsBtn = CreateFrame("Button", "WFFishHideBarsBtn", UIParent)
 
-local allActionButtons = { castBtn, lureBtn, poleBtn, audioBtn, lootBtn }
+local allActionButtons = { castBtn, lureBtn, poleBtn, audioBtn, lootBtn, hideBarsBtn }
 
 local function SyncClickRegistration()
     if InCombatLockdown() then return end
@@ -138,6 +141,194 @@ local function InitDB()
     if WoWForeverFishingDB.savedOffHand == nil then
         WoWForeverFishingDB.savedOffHand = nil
     end
+    if WoWForeverFishingDB.hideActionBars == nil then
+        WoWForeverFishingDB.hideActionBars = false
+    end
+end
+
+-- In-game bottom & side action bar frames hidden via alpha=0 (keeps all 1-= & Shift+1-=
+-- touch keybinds working, works mid-combat without taint, and leaves Unit Frames, Minimap,
+-- Chat, Buffs, Quests, Cast Bar, and Open Bags 100% visible).
+local ACTION_BAR_FRAME_NAMES = {
+    -- Classic / WoW Forever (1.60.1) bottom bar, gryphons, XP/Rep, bags bar, micro menu & side bars
+    "MainMenuBar",
+    "MainMenuBarArtFrame",
+    "MainMenuBarArtFrameBackground",
+    "MainMenuBarOverlayFrame",
+    "MainMenuBarLeftEndCap",
+    "MainMenuBarRightEndCap",
+    "MainMenuExpBar",
+    "ReputationWatchBar",
+    "ExhaustionTick",
+    "MainMenuMaxLevelBar0",
+    "MainMenuMaxLevelBar1",
+    "MainMenuMaxLevelBar2",
+    "MainMenuMaxLevelBar3",
+    "MainMenuBarPerformanceBarFrame",
+    "MainMenuBarBackpackButton",
+    "KeyRingButton",
+    "CharacterBag0Slot",
+    "CharacterBag1Slot",
+    "CharacterBag2Slot",
+    "CharacterBag3Slot",
+    "ActionBarUpButton",
+    "ActionBarDownButton",
+    "MainMenuBarPageNumber",
+    "BonusActionBarFrame",
+    "MultiBarBottomLeft",
+    "MultiBarBottomRight",
+    "MultiBarRight",
+    "MultiBarLeft",
+    "VerticalMultiBarsContainer",
+    "StanceBarFrame",
+    "ShapeshiftBarFrame",
+    "PetActionBarFrame",
+    "PossessBarFrame",
+    "SlidingActionBarTexture0",
+    "SlidingActionBarTexture1",
+    -- Micro menu buttons (in case detached from MainMenuBar)
+    "CharacterMicroButton",
+    "SpellbookMicroButton",
+    "TalentMicroButton",
+    "QuestLogMicroButton",
+    "SocialsMicroButton",
+    "WorldMapMicroButton",
+    "MainMenuMicroButton",
+    "HelpMicroButton",
+    "LFGMicroButton",
+    "CollectionsMicroButton",
+    "StoreMicroButton",
+    "AchievementMicroButton",
+    "GuildMicroButton",
+    "EJMicroButton",
+    "PVPMicroButton",
+    -- Modern Edit Mode fallback names
+    "MainActionBar",
+    "StatusTrackingBarManager",
+    "BagsBar",
+    "MicroMenuContainer",
+    "MicroButtonAndBagsBar",
+    "MultiBar5",
+    "MultiBar6",
+    "MultiBar7",
+    "StanceBar",
+    "PetActionBar",
+    "PossessActionBar",
+    "MainMenuBarVehicleLeaveButton",
+}
+
+local ACTION_BAR_BUTTON_PREFIXES = {
+    { prefix = "ActionButton", count = 12 },
+    { prefix = "MultiBarBottomLeftButton", count = 12 },
+    { prefix = "MultiBarBottomRightButton", count = 12 },
+    { prefix = "MultiBarRightButton", count = 12 },
+    { prefix = "MultiBarLeftButton", count = 12 },
+    { prefix = "MultiBar5Button", count = 12 },
+    { prefix = "MultiBar6Button", count = 12 },
+    { prefix = "MultiBar7Button", count = 12 },
+    { prefix = "StanceButton", count = 10 },
+    { prefix = "PetActionButton", count = 10 },
+}
+
+local hookedAlphaFrames = {}
+local savedMouseEnabled = {}
+local applyingBarAlpha = false
+local mousePassThroughPending = false
+local uiBindingsPending = false
+local lastHideBarsToggleAt = 0
+
+local function EnsureAlphaGuard(frame)
+    if not frame or hookedAlphaFrames[frame] or not hooksecurefunc then
+        return
+    end
+    hookedAlphaFrames[frame] = true
+    pcall(hooksecurefunc, frame, "SetAlpha", function(self, alpha)
+        if not applyingBarAlpha and WoWForeverFishingDB and WoWForeverFishingDB.hideActionBars and alpha and alpha > 0 then
+            applyingBarAlpha = true
+            pcall(self.SetAlpha, self, 0)
+            applyingBarAlpha = false
+        end
+    end)
+end
+
+local function SetFrameMouseSafe(frame, hide)
+    if not frame or not frame.EnableMouse then
+        return
+    end
+    if hide then
+        if savedMouseEnabled[frame] == nil and frame.IsMouseEnabled then
+            local ok, wasEnabled = pcall(frame.IsMouseEnabled, frame)
+            savedMouseEnabled[frame] = ok and wasEnabled or false
+        end
+        pcall(frame.EnableMouse, frame, false)
+    else
+        local orig = savedMouseEnabled[frame]
+        if orig ~= nil then
+            pcall(frame.EnableMouse, frame, orig)
+            savedMouseEnabled[frame] = nil
+        end
+    end
+end
+
+local function ApplyActionBarVisibility()
+    InitDB()
+    local hide = WoWForeverFishingDB.hideActionBars == true
+    local targetAlpha = hide and 0 or 1
+    local canToggleMouse = not InCombatLockdown()
+    if not canToggleMouse then
+        mousePassThroughPending = true
+    else
+        mousePassThroughPending = false
+    end
+
+    applyingBarAlpha = true
+    for _, name in ipairs(ACTION_BAR_FRAME_NAMES) do
+        local frame = _G[name]
+        if frame and frame.SetAlpha then
+            EnsureAlphaGuard(frame)
+            pcall(frame.SetAlpha, frame, targetAlpha)
+            if canToggleMouse then
+                SetFrameMouseSafe(frame, hide)
+            end
+        end
+    end
+    for _, spec in ipairs(ACTION_BAR_BUTTON_PREFIXES) do
+        for idx = 1, spec.count do
+            local btn = _G[spec.prefix .. tostring(idx)]
+            if btn and btn.SetAlpha then
+                EnsureAlphaGuard(btn)
+                pcall(btn.SetAlpha, btn, targetAlpha)
+                if canToggleMouse then
+                    SetFrameMouseSafe(btn, hide)
+                end
+            end
+        end
+    end
+    applyingBarAlpha = false
+end
+
+local function ToggleHideActionBars()
+    local now = GetTime and GetTime() or 0
+    if (now - lastHideBarsToggleAt) < 0.35 then return end
+    lastHideBarsToggleAt = now
+    InitDB()
+    WoWForeverFishingDB.hideActionBars = not WoWForeverFishingDB.hideActionBars
+    ApplyActionBarVisibility()
+    if WoWForeverFishingDB.hideActionBars then
+        PrintMsg("In-game Action Bars |cFF38BDF8HIDDEN|r (touch 1-= spells & Shift+B bags remain active; tap WOW BAR or /wff bars to restore).")
+    else
+        PrintMsg("In-game Action Bars |cFF34D399SHOWN|r.")
+    end
+end
+
+local function ApplyUiBindings()
+    if InCombatLockdown() then
+        uiBindingsPending = true
+        return
+    end
+    uiBindingsPending = false
+    ClearOverrideBindings(uiBindingOwner)
+    SetOverrideBindingClick(uiBindingOwner, true, "SHIFT-F12", "WFFishHideBarsBtn", "LeftButton")
 end
 
 local function IsItemFishingPole(itemID)
@@ -389,6 +580,7 @@ end
 poleBtn:SetScript("OnClick", SwapFishingPole)
 audioBtn:SetScript("OnClick", ToggleAudioBoost)
 lootBtn:SetScript("OnClick", ToggleAutoLoot)
+hideBarsBtn:SetScript("OnClick", ToggleHideActionBars)
 
 local function IsPlayerChannelingFishing()
     local name = UnitChannelInfo("player")
@@ -397,6 +589,7 @@ local function IsPlayerChannelingFishing()
 end
 
 coreFrame:RegisterEvent("PLAYER_LOGIN")
+coreFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 coreFrame:RegisterEvent("PLAYER_LOGOUT")
 coreFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
 coreFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -406,6 +599,10 @@ coreFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 coreFrame:RegisterEvent("LOOT_READY")
 coreFrame:RegisterEvent("LOOT_OPENED")
 coreFrame:RegisterEvent("CVAR_UPDATE")
+coreFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+coreFrame:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+coreFrame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+coreFrame:RegisterEvent("PET_BAR_UPDATE")
 
 coreFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
@@ -419,9 +616,20 @@ coreFrame:SetScript("OnEvent", function(_, event, arg1)
         ApplySoftTargetFishingCVars()
         RefreshLureMacro()
         ApplyFishingBindings(false)
+        ApplyUiBindings()
+        ApplyActionBarVisibility()
         CreateMiniHud()
         UpdateHudDisplay()
-        PrintMsg("Loaded! Use the Touch Fishing Deck or press |cFFE2C08DF9|r (Cast/Reel), |cFFE2C08DShift+F9|r (Lure), |cFFE2C08DShift+F10|r (Pole), |cFFE2C08DF12|r (Splash SFX). Type |cFFE2C08D/wff|r for options.")
+        PrintMsg("Loaded! Press |cFFE2C08DF9|r (Cast/Reel), |cFFE2C08DShift+F9|r (Lure), |cFFE2C08DShift+F10|r (Pole), |cFFE2C08DF12|r (Splash SFX), |cFFE2C08DShift+F12|r (Hide/Show WoW Bars). Type |cFFE2C08D/wff|r for options.")
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        ApplyUiBindings()
+        if WoWForeverFishingDB and WoWForeverFishingDB.hideActionBars then
+            ApplyActionBarVisibility()
+        end
+    elseif event == "UPDATE_SHAPESHIFT_FORM" or event == "UPDATE_BONUS_ACTIONBAR" or event == "ACTIONBAR_PAGE_CHANGED" or event == "PET_BAR_UPDATE" then
+        if WoWForeverFishingDB and WoWForeverFishingDB.hideActionBars then
+            ApplyActionBarVisibility()
+        end
     elseif event == "CVAR_UPDATE" and arg1 == "ActionButtonUseKeyDown" then
         SyncClickRegistration()
     elseif event == "PLAYER_LOGOUT" then
@@ -438,6 +646,12 @@ coreFrame:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if lureRefreshPending then
             RefreshLureMacro()
+        end
+        if uiBindingsPending then
+            ApplyUiBindings()
+        end
+        if mousePassThroughPending then
+            ApplyActionBarVisibility()
         end
         ApplyFishingBindings(IsPlayerChannelingFishing())
         UpdateHudDisplay()
@@ -479,12 +693,14 @@ SlashCmdList["WOWFOREVERFISHING"] = function(msg)
         SwapFishingPole()
     elseif cmd == "loot" then
         ToggleAutoLoot()
+    elseif cmd == "bars" or cmd == "bar" or cmd == "hidebars" or cmd == "actionbar" then
+        ToggleHideActionBars()
     elseif cmd == "reset" then
         sessionCatches = 0
         UpdateHudDisplay()
         PrintMsg("Session catch counter reset to 0.")
     else
-        PrintMsg("Commands: /wff hud | /wff audio | /wff pole | /wff loot | /wff reset")
-        PrintMsg("Hotkeys: F9=Cast/Reel, F10=Cast, F11=Reel, F12=Splash SFX, Shift+F9=Best Lure, Shift+F10=Swap Pole, Shift+F11=Auto-Loot")
+        PrintMsg("Commands: /wff bars | /wff hud | /wff audio | /wff pole | /wff loot | /wff reset")
+        PrintMsg("Hotkeys: F9=Cast/Reel, F10=Cast, F11=Reel, F12=Splash SFX, Shift+F9=Best Lure, Shift+F10=Swap Pole, Shift+F11=Auto-Loot, Shift+F12=Hide/Show WoW Action Bars")
     end
 end

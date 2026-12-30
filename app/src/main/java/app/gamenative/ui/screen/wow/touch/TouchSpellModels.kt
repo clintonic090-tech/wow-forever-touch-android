@@ -620,6 +620,7 @@ data class TouchDeckConfig(
     val overlayTopBarOffsetX: Float = 0f,
     val overlayTopBarOffsetY: Float = 0f,
     val showOverlayCameraPad: Boolean = true,
+    val hideGameActionBars: Boolean = false,
     val combatStyle: OverlayCombatStyle = OverlayCombatStyle.MOBILE_ARC,
     val topBarCollapsed: Boolean = false,
     val swapHands: Boolean = false,
@@ -769,6 +770,15 @@ object FishingDeckActions {
         modifier = SpellModifier.SHIFT,
         glyph = SpellGlyph.SCROLL,
         school = SpellSchoolColor.UTILITY,
+        cooldownSeconds = 0.3f,
+    )
+    val TOGGLE_WOW_ACTION_BARS = SpellSlot(
+        id = "wow_toggle_bars",
+        label = "WoW Bars",
+        key = SpellKey.KEY_F12,
+        modifier = SpellModifier.SHIFT,
+        glyph = SpellGlyph.SCROLL,
+        school = SpellSchoolColor.ARCANE,
         cooldownSeconds = 0.3f,
     )
 }

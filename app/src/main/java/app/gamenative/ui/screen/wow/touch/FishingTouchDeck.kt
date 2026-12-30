@@ -538,6 +538,21 @@ fun BoxScope.LandscapeOverlayFishingDeck(
                     onClick = toggleFishBags,
                     uiScale = topBarScale,
                 )
+                DeckChip(
+                    label = if (config.hideGameActionBars) "BAR OFF" else "WOW BAR",
+                    active = config.hideGameActionBars,
+                    activeColor = Color(0xFFA78BFA),
+                    onClick = {
+                        val nextHidden = !config.hideGameActionBars
+                        controller.tapChord(
+                            SpellModifier.SHIFT,
+                            XKeycode.KEY_F12,
+                            if (nextHidden) "Hide WoW Bars" else "Show WoW Bars",
+                        )
+                        onConfigChange(config.copy(hideGameActionBars = nextHidden))
+                    },
+                    uiScale = topBarScale,
+                )
                 BarHairlineDivider()
                 DeckChip(
                     label = when {

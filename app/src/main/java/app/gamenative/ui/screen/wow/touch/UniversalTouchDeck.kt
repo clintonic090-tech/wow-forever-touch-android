@@ -143,6 +143,7 @@ fun TouchControlDividerBar(
     onToggleFishingMode: () -> Unit,
     onToggleVerticalFishing: () -> Unit = {},
     onToggleBags: () -> Unit = {},
+    onToggleWowActionBars: () -> Unit = {},
     onCycleZoom: () -> Unit,
     onToggleTouchMode: () -> Unit,
     onToggleModifier: (SpellModifier) -> Unit,
@@ -232,6 +233,12 @@ fun TouchControlDividerBar(
                             activeColor = Color(0xFFF59E0B),
                             onClick = onToggleBags,
                         )
+                        DeckChip(
+                            label = if (config.hideGameActionBars) "BAR OFF" else "WOW BAR",
+                            active = config.hideGameActionBars,
+                            activeColor = Color(0xFFA78BFA),
+                            onClick = onToggleWowActionBars,
+                        )
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             val compactLabel = when (idx) {
                                 0 -> "B1"
@@ -296,6 +303,12 @@ fun TouchControlDividerBar(
                             active = false,
                             activeColor = Color(0xFFF59E0B),
                             onClick = onToggleBags,
+                        )
+                        DeckChip(
+                            label = if (config.hideGameActionBars) "BAR OFF" else "WOW BAR",
+                            active = config.hideGameActionBars,
+                            activeColor = Color(0xFFA78BFA),
+                            onClick = onToggleWowActionBars,
                         )
                         TouchSpellPresets.pageLabels.forEachIndexed { idx, label ->
                             DeckChip(
@@ -589,6 +602,16 @@ fun BoxScope.LandscapeOverlaySpellDeck(
         }
     }
 
+    val toggleWowActionBars: () -> Unit = {
+        val nextHidden = !config.hideGameActionBars
+        controller.tapChord(
+            SpellModifier.SHIFT,
+            XKeycode.KEY_F12,
+            if (nextHidden) "Hide WoW Bars" else "Show WoW Bars",
+        )
+        onConfigChange(config.copy(hideGameActionBars = nextHidden))
+    }
+
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
     // 1. Sleek Detached Top-Center Glass Pill (Collapsible to mini HUD pill on slabphones!)
     if (isLayoutMode) {
@@ -689,6 +712,13 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                         activeColor = Color(0xFFF59E0B),
                         uiScale = topBarScale,
                         onClick = toggleSmartBags,
+                    )
+                    DeckChip(
+                        label = if (config.hideGameActionBars) "BAR OFF" else "WOW BAR",
+                        active = config.hideGameActionBars,
+                        activeColor = Color(0xFFA78BFA),
+                        uiScale = topBarScale,
+                        onClick = toggleWowActionBars,
                     )
                     BarHairlineDivider()
                     TouchSpellPresets.pageLabels.forEachIndexed { idx, _ ->
@@ -3322,6 +3352,7 @@ fun TouchDeckSettingsDialog(
     onConfigChange: (TouchDeckConfig) -> Unit,
     onDismiss: () -> Unit,
     onEnterLayoutMode: (() -> Unit)? = null,
+    onToggleWowActionBars: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3367,6 +3398,30 @@ fun TouchDeckSettingsDialog(
                         Icon(Icons.Default.OpenWith, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("DRAG & RESIZE OVERLAY LIVE", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                }
+
+                if (onToggleWowActionBars != null) {
+                    OutlinedButton(
+                        onClick = onToggleWowActionBars,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (config.hideGameActionBars) Color(0xFFA78BFA) else DeckBorderGold.copy(alpha = 0.7f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = if (config.hideGameActionBars) {
+                                "SHOW IN-GAME WOW ACTION BARS (Shift+F12)"
+                            } else {
+                                "HIDE IN-GAME WOW ACTION BARS (Shift+F12)"
+                            },
+                            color = if (config.hideGameActionBars) Color(0xFFC4B5FD) else WowGold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
                     }
                 }
 
