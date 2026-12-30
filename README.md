@@ -12,15 +12,27 @@ This app runs Blizzard's own **Windows ARM64** client directly on your phone's A
 
 <table>
   <tr>
-    <td align="center" width="66%">
-      <img src="screenshots/landscape-combat-overlay.jpg" alt="Landscape MMO Overlay Combat Mode running at 61 FPS on Android" width="100%" /><br/>
-      <b>Landscape MMO Overlay Combat (61 FPS)</b><br/>
-      <sub>Fullscreen edge-to-edge WoW with translucent 12-slot class spell deck, virtual joystick, and camera orbit pad</sub>
+    <td align="center" width="68%">
+      <img src="screenshots/mobile-arc-clean-hud.jpg" alt="Mobile Arc Combat UI with 204 Custom Spell Icons, Independent CAM Pad, and Hidden In-Game WoW Action Bars" width="100%" /><br/>
+      <b>Mobile Arc Combat UI + Clean Hidden WoW Bars (v2.4.8-touch11)</b><br/>
+      <sub>204 hand-crafted custom spell icons, collapsed mini HUD pill, independent resizable CAM pad, and 1-tap hidden in-game WoW action bars</sub>
     </td>
-    <td align="center" width="34%">
-      <img src="screenshots/vertical-fishing-mode.jpg" alt="One-Handed Vertical Portrait Fishing Mode in Booty Bay" width="240" /><br/>
-      <b>One-Handed Vertical Fishing Mode</b><br/>
+    <td align="center" width="32%">
+      <img src="screenshots/vertical-fishing-mode.jpg" alt="One-Handed Vertical Portrait Fishing Mode in Booty Bay" width="230" /><br/>
+      <b>One-Handed Vertical Fishing</b><br/>
       <sub>Portrait Split with 16:9 top display, quick utilities, and full-width bottom thumb Cast/Reel ring</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="68%">
+      <img src="screenshots/class-spec-picker.jpg" alt="WoW Forever Class and Specialization Rotation Picker" width="100%" /><br/>
+      <b>28 WoW Forever Class &amp; Spec Rotation Presets</b><br/>
+      <sub>1-tap rotation bars for all 9 classes &amp; 28 specializations with role tags, rotation summaries, and live icon previews</sub>
+    </td>
+    <td align="center" width="32%">
+      <img src="screenshots/landscape-combat-overlay.jpg" alt="Classic 4x3 Grid Landscape MMO Overlay Mode running at 61 FPS on Android" width="100%" /><br/>
+      <b>Classic 4×3 Grid Mode (61 FPS)</b><br/>
+      <sub>Prefer a traditional 4×3 box layout? Switch between <code>STYLE: ARC</code> and <code>STYLE: GRID</code> anytime</sub>
     </td>
   </tr>
 </table>
