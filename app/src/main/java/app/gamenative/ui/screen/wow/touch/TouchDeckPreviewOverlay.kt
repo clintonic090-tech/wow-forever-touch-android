@@ -361,10 +361,11 @@ fun TouchDeckPreviewOverlay(
 
         if (showClassPicker) {
             TouchClassPickerDialog(
-                selected = config.selectedClass,
-                onSelect = { preset ->
+                selectedClass = config.selectedClass,
+                selectedSpec = config.resolvedSpec,
+                onSelect = { preset, spec ->
                     showClassPicker = false
-                    onConfigChange(config.copy(selectedClass = preset))
+                    onConfigChange(config.withClassAndSpec(preset, spec))
                 },
                 onDismiss = { showClassPicker = false },
             )
@@ -373,7 +374,7 @@ fun TouchDeckPreviewOverlay(
         editingSlot?.let { slot ->
             TouchSpellEditorDialog(
                 slot = slot,
-                wowClass = config.selectedClass,
+                spec = config.resolvedSpec,
                 onSave = { updated ->
                     editingSlot = null
                     onConfigChange(config.withEditedSlot(updated))

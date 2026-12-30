@@ -3243,10 +3243,11 @@ fun XServerScreen(
 
         if (showTouchClassPicker) {
             TouchClassPickerDialog(
-                selected = touchDeckConfig.selectedClass,
-                onSelect = { preset ->
+                selectedClass = touchDeckConfig.selectedClass,
+                selectedSpec = touchDeckConfig.resolvedSpec,
+                onSelect = { preset, spec ->
                     showTouchClassPicker = false
-                    updateTouchDeckConfig(touchDeckConfig.copy(selectedClass = preset))
+                    updateTouchDeckConfig(touchDeckConfig.withClassAndSpec(preset, spec))
                 },
                 onDismiss = { showTouchClassPicker = false },
             )
@@ -3255,7 +3256,7 @@ fun XServerScreen(
         touchSlotToEdit?.let { slot ->
             TouchSpellEditorDialog(
                 slot = slot,
-                wowClass = touchDeckConfig.selectedClass,
+                spec = touchDeckConfig.resolvedSpec,
                 onSave = { updated ->
                     touchSlotToEdit = null
                     updateTouchDeckConfig(touchDeckConfig.withEditedSlot(updated))

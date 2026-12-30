@@ -374,4 +374,67 @@ class UniversalTouchDeckTest {
             }
         }
     }
+
+    @Test
+    fun all28WowForeverSpecsAndSpellbooks_areCompleteWithUniqueIconsAndSignatures() {
+        assertEquals(29, WowSpecPreset.entries.size) // 1 Generic + 28 Class Specs (3x8 + 4 Druid)
+        assertTrue("Expected 180+ custom SpellGlyph entries, got ${SpellGlyph.entries.size}", SpellGlyph.entries.size >= 180)
+
+        for (spec in WowSpecPreset.entries) {
+            val cfg = TouchDeckConfig().withClassAndSpec(spec.wowClass, spec)
+            assertEquals(spec, cfg.resolvedSpec)
+            for (page in 0..2) {
+                val slots = cfg.resolvedSpellsForPage(page)
+                assertEquals("Expected 12 slots on page $page for ${spec.name}", 12, slots.size)
+                assertEquals("Duplicate slot ids on page $page for ${spec.name}", 12, slots.map { it.id }.toSet().size)
+            }
+            val bar1Glyphs = cfg.resolvedSpellsForPage(TouchSpellPresets.PAGE_MAIN).map { it.glyph }.toSet()
+            assertEquals("Expected 12 unique icons on Bar 1 for ${spec.name}", 12, bar1Glyphs.size)
+
+            val specBook = TouchSpellPresets.specAbilityCatalog(spec)
+            assertTrue("Expected >= 20 spells in spec catalog for ${spec.name}, got ${specBook.size}", specBook.size >= 20)
+        }
+
+        // Verify authentic WoW Forever abilities exist in each class spellbook
+        fun labelsOf(cls: WowClassPreset): Set<String> =
+            TouchSpellPresets.classAbilityCatalog(cls).map { it.label }.toSet()
+
+        assertTrue(labelsOf(WowClassPreset.ROGUE).containsAll(listOf("Sinister", "Slice Dice", "Eviscerate", "Mutilate", "Death Mark", "Shank", "Envenom", "Hemorrhage", "Ghostly")))
+        assertTrue(labelsOf(WowClassPreset.WARRIOR).containsAll(listOf("Mortal Str", "Bloodthrst", "Shield Slm", "Victory R", "Sweeping")))
+        assertTrue(labelsOf(WowClassPreset.MAGE).containsAll(listOf("Arc Blast", "Arc Wrath", "Frostfire", "Ice Lance", "Decipher")))
+        assertTrue(labelsOf(WowClassPreset.PALADIN).containsAll(listOf("Holy Strk", "Unsealed", "Seal Fury", "Lgt Vigil", "Consecrate")))
+        assertTrue(labelsOf(WowClassPreset.HUNTER).containsAll(listOf("Summ Hawk", "Sniper Sht", "Kill Cmd", "Raptor Str", "Mongoose")))
+        assertTrue(labelsOf(WowClassPreset.PRIEST).containsAll(listOf("Penance", "Pr Mending", "SW: Death", "Vamp Touch", "Shadowform")))
+        assertTrue(labelsOf(WowClassPreset.SHAMAN).containsAll(listOf("Stormstrk", "Lava Lash", "Lava Burst", "Riptide", "Chain Heal")))
+        assertTrue(labelsOf(WowClassPreset.WARLOCK).containsAll(listOf("Wrack", "Incinerate", "Conflag", "Chaos Bolt", "Demon Sac", "Soul Link")))
+        assertTrue(labelsOf(WowClassPreset.DRUID).containsAll(listOf("Shred", "Rip", "Primal Bt", "Lacerate", "Bloom", "Wild Grwth", "Starfire")))
+
+        // Verify Combat Rogue default Bar 1 puts Sinister Strike on Hero Slot 1 + Slice & Dice + Eviscerate + Kick + Kidney + Evasion
+        val combatBar1 = TouchDeckConfig().withClassAndSpec(WowClassPreset.ROGUE, WowSpecPreset.ROGUE_COMBAT).resolvedSpellsForPage(0)
+        assertEquals("Sinister", combatBar1[0].label)
+        assertEquals("Slice Dice", combatBar1[1].label)
+        assertEquals("Eviscerate", combatBar1[2].label)
+        assertTrue(combatBar1.any { it.label == "Kick" })
+        assertTrue(combatBar1.any { it.label == "Kidney" })
+        assertTrue(combatBar1.any { it.label == "Evasion" })
+    }
+
+    @Test
+    fun independentArcAndCamScalingAndPositioning_doNotAffectEachOther() {
+        val base = TouchDeckConfig()
+        val resizedCamOnly = base.copy(overlayCamScale = 1.30f, overlayCamOffsetX = -42f, overlayCamOffsetY = -90f)
+        assertEquals(base.overlaySpellScale, resizedCamOnly.overlaySpellScale, 0.001f)
+        assertEquals(base.overlaySpellOffsetX, resizedCamOnly.overlaySpellOffsetX, 0.001f)
+        assertEquals(base.overlaySpellOffsetY, resizedCamOnly.overlaySpellOffsetY, 0.001f)
+
+        val resizedArcOnly = base.copy(overlaySpellScale = 1.18f, overlaySpellOffsetX = -85f, overlaySpellOffsetY = -12f)
+        assertEquals(base.overlayCamScale, resizedArcOnly.overlayCamScale, 0.001f)
+        assertEquals(base.overlayCamOffsetX, resizedArcOnly.overlayCamOffsetX, 0.001f)
+        assertEquals(base.overlayCamOffsetY, resizedArcOnly.overlayCamOffsetY, 0.001f)
+
+        val reset = resizedCamOnly.resetOverlayLayout()
+        assertEquals(OverlayLayoutPreset.BAG_CLEAR.camScale, reset.overlayCamScale, 0.001f)
+        assertEquals(OverlayLayoutPreset.BAG_CLEAR.camOffsetX, reset.overlayCamOffsetX, 0.001f)
+        assertEquals(OverlayLayoutPreset.BAG_CLEAR.camOffsetY, reset.overlayCamOffsetY, 0.001f)
+    }
 }

@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class SpellGlyph(val displayName: String) {
+    // Classic / Core Emblems (preserved for saved config compatibility)
     SWORD("Sword"),
     AXE("Battle Axe"),
     SHIELD("Shield"),
@@ -22,17 +23,17 @@ enum class SpellGlyph(val displayName: String) {
     LIGHTNING("Lightning"),
     ARCANE("Arcane"),
     STAR("Starburst"),
-    SHADOW_BOLT("Shadow"),
+    SHADOW_BOLT("Shadow Bolt"),
     SKULL("Skull"),
     DEMON_EYE("Curse Eye"),
-    VENOM("Poison"),
+    VENOM("Venom"),
     HOLY_LIGHT("Holy Light"),
-    HOLY_SHIELD("Divine Aegis"),
+    HOLY_SHIELD("Holy Shield"),
     HEAL_CROSS("Heal"),
     HEART("Vitality"),
     LEAF("Nature"),
     MOON("Lunar"),
-    PAW("Feral"),
+    PAW("Feral Paw"),
     TOTEM("Totem"),
     BOOT_SPRINT("Sprint"),
     WING_BLINK("Blink"),
@@ -42,6 +43,195 @@ enum class SpellGlyph(val displayName: String) {
     MOUNT("Mount"),
     SCROLL("Utility"),
     FISH("Fishing Hook"),
+
+    // Rogue Unique WoW Forever Icons
+    SINISTER_STRIKE("Sinister Strike"),
+    EVISCERATE("Eviscerate"),
+    SLICE_AND_DICE("Slice & Dice"),
+    MUTILATE("Mutilate"),
+    DEATH_MARK("Death Mark"),
+    SHANK("Shank"),
+    ENVENOM("Envenom"),
+    BACKSTAB("Backstab"),
+    AMBUSH("Ambush"),
+    HEMORRHAGE("Hemorrhage"),
+    GHOSTLY_STRIKE("Ghostly Strike"),
+    RUPTURE("Rupture"),
+    GARROTE("Garrote"),
+    GOUGE("Gouge"),
+    KICK("Kick"),
+    KIDNEY_SHOT("Kidney Shot"),
+    CHEAP_SHOT("Cheap Shot"),
+    BLADE_FLURRY("Blade Flurry"),
+    ADRENALINE_RUSH("Adrenaline Rush"),
+    RIPOSTE("Riposte"),
+    EVASION("Evasion"),
+    VANISH("Vanish"),
+    BLIND("Blind"),
+    PREMEDITATION("Premeditation"),
+    COLD_BLOOD("Cold Blood"),
+    SAP("Sap"),
+    FEINT("Feint"),
+    EXPOSE_ARMOR("Expose Armor"),
+
+    // Warrior Unique WoW Forever Icons
+    MORTAL_STRIKE("Mortal Strike"),
+    BLOODTHIRST("Bloodthirst"),
+    SHIELD_SLAM("Shield Slam"),
+    VICTORY_RUSH("Victory Rush"),
+    OVERPOWER("Overpower"),
+    WHIRLWIND("Whirlwind"),
+    EXECUTE("Execute"),
+    CHARGE("Charge"),
+    SWEEPING_STRIKES("Sweeping Strikes"),
+    CLEAVE("Cleave"),
+    REND("Rend"),
+    REVENGE("Revenge"),
+    SUNDER_ARMOR("Sunder Armor"),
+    THUNDER_CLAP("Thunder Clap"),
+    HAMSTRING("Hamstring"),
+    BATTLE_SHOUT("Battle Shout"),
+    TAUNT("Taunt"),
+    SHIELD_WALL("Shield Wall"),
+    BERSERKER_RAGE("Berserker Rage"),
+
+    // Mage Unique WoW Forever Icons
+    ARCANE_BLAST("Arcane Blast"),
+    ARCANE_WRATH("Arcane Wrath"),
+    ARCANE_MISSILES("Arcane Missiles"),
+    ARCANE_POWER("Arcane Power"),
+    FROSTFIRE_BOLT("Frostfire Bolt"),
+    ICE_LANCE("Ice Lance"),
+    BLIZZARD("Blizzard"),
+    CONE_OF_COLD("Cone of Cold"),
+    FROST_NOVA("Frost Nova"),
+    ICE_BLOCK("Ice Block"),
+    PYROBLAST("Pyroblast"),
+    FIRE_BLAST("Fire Blast"),
+    SCORCH("Scorch"),
+    COMBUSTION("Combustion"),
+    BLAST_WAVE("Blast Wave"),
+    COUNTERSPELL("Counterspell"),
+    POLYMORPH("Polymorph"),
+    EVOCATION("Evocation"),
+
+    // Paladin Unique WoW Forever Icons
+    HOLY_STRIKE("Holy Strike"),
+    JUDGEMENT("Judgement"),
+    UNSEALED_WRATH("Unsealed Wrath"),
+    CONSECRATION("Consecration"),
+    HAMMER_OF_WRATH("Hammer of Wrath"),
+    HAMMER_OF_JUSTICE("Hammer of Justice"),
+    HOLY_SHOCK("Holy Shock"),
+    EXORCISM("Exorcism"),
+    SEAL_OF_COMMAND("Seal of Command"),
+    SEAL_OF_FURY("Seal of Fury"),
+    FLASH_OF_LIGHT("Flash of Light"),
+    LIGHTS_VIGIL("Light's Vigil"),
+    DIVINE_SHIELD("Divine Shield"),
+    LAY_ON_HANDS("Lay on Hands"),
+    BLESSING_FREEDOM("Freedom"),
+    CLEANSE("Cleanse"),
+
+    // Hunter Unique WoW Forever Icons
+    SUMMON_HAWK("Summon Hawk"),
+    AIMED_SHOT("Aimed Shot"),
+    SNIPER_SHOT("Sniper Shot"),
+    MULTI_SHOT("Multi-Shot"),
+    ARCANE_SHOT("Arcane Shot"),
+    SERPENT_STING("Serpent Sting"),
+    WYVERN_STING("Wyvern Sting"),
+    BESTIAL_WRATH("Bestial Wrath"),
+    KILL_COMMAND("Kill Command"),
+    RAPID_FIRE("Rapid Fire"),
+    HUNTERS_MARK("Hunter's Mark"),
+    RAPTOR_STRIKE("Raptor Strike"),
+    MONGOOSE_BITE("Mongoose Bite"),
+    FREEZING_TRAP("Freezing Trap"),
+    EXPLOSIVE_TRAP("Explosive Trap"),
+    CONCUSSIVE_SHOT("Concussive Shot"),
+    FEIGN_DEATH("Feign Death"),
+    MEND_PET("Mend Pet"),
+
+    // Priest Unique WoW Forever Icons
+    PENANCE("Penance"),
+    PRAYER_OF_MENDING("Prayer of Mending"),
+    PW_SHIELD("PW: Shield"),
+    POWER_INFUSION("Power Infusion"),
+    RENEW("Renew"),
+    FLASH_HEAL("Flash Heal"),
+    GREATER_HEAL("Greater Heal"),
+    SMITE("Smite"),
+    SHADOWFORM("Shadowform"),
+    MIND_FLAY("Mind Flay"),
+    MIND_BLAST("Mind Blast"),
+    SW_PAIN("SW: Pain"),
+    SW_DEATH("SW: Death"),
+    VAMPIRIC_TOUCH("Vampiric Touch"),
+    PSYCHIC_SCREAM("Psychic Scream"),
+    FADE("Fade"),
+
+    // Shaman Unique WoW Forever Icons
+    CHAIN_LIGHTNING("Chain Lightning"),
+    LAVA_BURST("Lava Burst"),
+    EARTH_SHOCK("Earth Shock"),
+    FLAME_SHOCK("Flame Shock"),
+    FROST_SHOCK("Frost Shock"),
+    STORMSTRIKE("Stormstrike"),
+    LAVA_LASH("Lava Lash"),
+    WINDFURY("Windfury"),
+    CHAIN_HEAL("Chain Heal"),
+    HEALING_WAVE("Healing Wave"),
+    RIPTIDE("Riptide"),
+    TOTEM_FIRE("Fire Totem"),
+    TOTEM_AIR("Air Totem"),
+    TOTEM_WATER("Water Totem"),
+    TOTEM_EARTH("Earth Totem"),
+    GHOST_WOLF("Ghost Wolf"),
+    LIGHTNING_SHIELD("Lightning Shield"),
+
+    // Warlock Unique WoW Forever Icons
+    WRACK("Wrack"),
+    CORRUPTION("Corruption"),
+    BANE_OF_AGONY("Bane of Agony"),
+    SIPHON_LIFE("Siphon Life"),
+    IMMOLATE("Immolate"),
+    INCINERATE("Incinerate"),
+    CONFLAGRATE("Conflagrate"),
+    SHADOWBURN("Shadowburn"),
+    CHAOS_BOLT("Chaos Bolt"),
+    DRAIN_LIFE("Drain Life"),
+    DRAIN_SOUL("Drain Soul"),
+    LIFE_TAP("Life Tap"),
+    FEAR("Fear"),
+    DEATH_COIL("Death Coil"),
+    DEMONIC_SACRIFICE("Demonic Sacrifice"),
+    SOUL_LINK("Soul Link"),
+    HELLFIRE("Hellfire"),
+
+    // Druid Unique WoW Forever Icons
+    WRATH("Wrath"),
+    STARFIRE("Starfire"),
+    MOONFIRE("Moonfire"),
+    INSECT_SWARM("Insect Swarm"),
+    MOONKIN_FORM("Moonkin Form"),
+    SHRED("Shred"),
+    RIP("Rip"),
+    PRIMAL_BITE("Primal Bite"),
+    PROWL("Prowl"),
+    LACERATE("Lacerate"),
+    MAUL("Maul"),
+    BARKSKIN("Barkskin"),
+    BLOOM("Bloom"),
+    WILD_GROWTH("Wild Growth"),
+    SWIFTMEND("Swiftmend"),
+    REJUVENATION("Rejuvenation"),
+    REGROWTH("Regrowth"),
+    HEALING_TOUCH("Healing Touch"),
+    INNERVATE("Innervate"),
+    ENTANGLING_ROOTS("Entangling Roots"),
+    CAT_FORM("Cat Form"),
+    BEAR_FORM("Bear Form"),
 }
 
 @Serializable
@@ -163,6 +353,107 @@ enum class WowClassPreset(
     ;
 
     val classColor: Color get() = Color(classColorArgb)
+
+    val defaultSpec: WowSpecPreset
+        get() = WowSpecPreset.forClass(this).first()
+}
+
+@Serializable
+enum class WowSpecPreset(
+    val wowClass: WowClassPreset,
+    val specName: String,
+    val roleTag: String,
+    val emblem: SpellGlyph,
+    val rotationSummary: String,
+) {
+    GENERIC_BAR(WowClassPreset.ACTION_BAR, "Bar 1-=", "ALL", SpellGlyph.STAR, "Generic 1-= action bar matching any class"),
+
+    // Rogue (WoW Forever: Combat, Assassination, Subtlety)
+    ROGUE_COMBAT(WowClassPreset.ROGUE, "Combat", "DPS", SpellGlyph.SINISTER_STRIKE, "Sinister Strike -> Slice & Dice -> Eviscerate, Blade Flurry + Adrenaline Rush"),
+    ROGUE_ASSASSINATION(WowClassPreset.ROGUE, "Assassination", "DPS", SpellGlyph.MUTILATE, "Death Mark -> Mutilate -> Slice & Dice -> Envenom / Rupture + Shank"),
+    ROGUE_SUBTLETY(WowClassPreset.ROGUE, "Subtlety", "DPS", SpellGlyph.HEMORRHAGE, "Ambush -> Slice & Dice -> Rupture -> Ghostly Strike -> Hemorrhage"),
+
+    // Warrior (WoW Forever: Arms, Fury, Protection)
+    WARRIOR_ARMS(WowClassPreset.WARRIOR, "Arms", "DPS", SpellGlyph.MORTAL_STRIKE, "Mortal Strike -> Overpower -> Victory Rush -> Whirlwind -> Execute"),
+    WARRIOR_FURY(WowClassPreset.WARRIOR, "Fury", "DPS", SpellGlyph.BLOODTHIRST, "Bloodthirst -> Whirlwind -> Heroic Strike dump -> Victory Rush / Execute"),
+    WARRIOR_PROTECTION(WowClassPreset.WARRIOR, "Protection", "TANK", SpellGlyph.SHIELD_SLAM, "Shield Slam -> Revenge -> Shield Block -> Sunder Armor + Thunder Clap"),
+
+    // Mage (WoW Forever: Frost, Fire, Arcane)
+    MAGE_FROST(WowClassPreset.MAGE, "Frost", "DPS", SpellGlyph.FROSTBOLT, "Frostbolt -> Shatter Ice Lance / Frostfire Bolt -> Cone of Cold & Blizzard"),
+    MAGE_FIRE(WowClassPreset.MAGE, "Fire", "DPS", SpellGlyph.FIREBALL, "Fireball -> Fire Blast -> Scorch -> Pyroblast + Combustion Ignite"),
+    MAGE_ARCANE(WowClassPreset.MAGE, "Arcane", "DPS", SpellGlyph.ARCANE_BLAST, "Arcane Blast stacks -> Missile Barrage -> Arcane Wrath + Arcane Power"),
+
+    // Paladin (WoW Forever: Retribution, Protection, Holy)
+    PALADIN_RETRIBUTION(WowClassPreset.PALADIN, "Retribution", "DPS", SpellGlyph.HOLY_STRIKE, "Seal -> Judgement -> Holy Strike -> Unsealed Wrath -> Consecration"),
+    PALADIN_PROTECTION(WowClassPreset.PALADIN, "Protection", "TANK", SpellGlyph.SEAL_OF_FURY, "Consecration -> Holy Strike -> Seal of Fury Judge Taunt -> Holy Shield"),
+    PALADIN_HOLY(WowClassPreset.PALADIN, "Holy", "HEAL", SpellGlyph.HOLY_SHOCK, "Flash of Light -> Holy Light -> Holy Shock -> Light's Vigil + Cleanse"),
+
+    // Hunter (WoW Forever: Beast Mastery, Marksmanship, Survival)
+    HUNTER_BEAST_MASTERY(WowClassPreset.HUNTER, "Beast Mastery", "DPS", SpellGlyph.SUMMON_HAWK, "Summon Hawk -> Kill Command -> Bestial Wrath -> Multi-Shot + Serpent"),
+    HUNTER_MARKSMANSHIP(WowClassPreset.HUNTER, "Marksmanship", "DPS", SpellGlyph.AIMED_SHOT, "Aimed Shot -> Multi-Shot -> Sniper Shot -> Arcane Shot + Rapid Fire"),
+    HUNTER_SURVIVAL(WowClassPreset.HUNTER, "Survival", "DPS", SpellGlyph.RAPTOR_STRIKE, "Raptor Strike -> Mongoose Bite -> Counterattack -> Explosive Trap"),
+
+    // Priest (WoW Forever: Shadow, Holy, Discipline)
+    PRIEST_SHADOW(WowClassPreset.PRIEST, "Shadow", "DPS", SpellGlyph.MIND_FLAY, "Vampiric Touch -> SW: Pain -> Mind Blast -> Mind Flay -> SW: Death"),
+    PRIEST_HOLY(WowClassPreset.PRIEST, "Holy", "HEAL", SpellGlyph.PRAYER_OF_MENDING, "Prayer of Mending -> Renew -> Flash Heal (Holy Binding) -> Greater Heal"),
+    PRIEST_DISCIPLINE(WowClassPreset.PRIEST, "Discipline", "HEAL", SpellGlyph.PENANCE, "PW: Shield -> Penance -> Flash Heal -> Power Infusion"),
+
+    // Shaman (WoW Forever: Enhancement, Elemental, Restoration)
+    SHAMAN_ENHANCEMENT(WowClassPreset.SHAMAN, "Enhancement", "DPS", SpellGlyph.STORMSTRIKE, "Stormstrike -> Earth Shock -> Lava Lash -> Windfury + Maelstrom"),
+    SHAMAN_ELEMENTAL(WowClassPreset.SHAMAN, "Elemental", "DPS", SpellGlyph.CHAIN_LIGHTNING, "Flame Shock -> Lava Burst -> Lightning Bolt -> Chain Lightning + Fire Nova"),
+    SHAMAN_RESTORATION(WowClassPreset.SHAMAN, "Restoration", "HEAL", SpellGlyph.CHAIN_HEAL, "Chain Heal -> Riptide -> Healing Wave -> Nature's Swiftness + Mana Tide"),
+
+    // Warlock (WoW Forever: Affliction, Destruction, Demonology)
+    WARLOCK_AFFLICTION(WowClassPreset.WARLOCK, "Affliction", "DPS", SpellGlyph.WRACK, "Corruption -> Bane of Agony -> Siphon Life -> Wrack channel + Nightfall"),
+    WARLOCK_DESTRUCTION(WowClassPreset.WARLOCK, "Destruction", "DPS", SpellGlyph.INCINERATE, "Immolate -> Conflagrate -> Chaos Bolt -> Incinerate -> Shadowburn"),
+    WARLOCK_DEMONOLOGY(WowClassPreset.WARLOCK, "Demonology", "DPS", SpellGlyph.DEMONIC_SACRIFICE, "Demonic Sacrifice / Soul Link -> Corruption -> Shadow Bolt + Pet Control"),
+
+    // Druid (WoW Forever: Feral Cat, Feral Bear, Balance, Restoration)
+    DRUID_FERAL_CAT(WowClassPreset.DRUID, "Feral Cat", "DPS", SpellGlyph.SHRED, "Prowl -> Shred -> Rip -> Primal Bite in Cat Form"),
+    DRUID_FERAL_BEAR(WowClassPreset.DRUID, "Feral Bear", "TANK", SpellGlyph.LACERATE, "Bear Form -> Lacerate -> Maul -> Barkskin + Frenzied Regeneration"),
+    DRUID_BALANCE(WowClassPreset.DRUID, "Balance", "DPS", SpellGlyph.STARFIRE, "Moonfire -> Insect Swarm -> Eclipse Wrath / Starfire in Moonkin Form"),
+    DRUID_RESTORATION(WowClassPreset.DRUID, "Restoration", "HEAL", SpellGlyph.BLOOM, "Rejuvenation -> Wild Growth -> Swiftmend -> Bloom + Regrowth"),
+    ;
+
+    val fullTitle: String
+        get() = if (wowClass == WowClassPreset.ACTION_BAR) specName else "${wowClass.displayName} • $specName"
+
+    val shortSpecTag: String
+        get() = when (this) {
+            GENERIC_BAR -> "BAR"
+            ROGUE_COMBAT -> "COMBAT"
+            ROGUE_ASSASSINATION -> "ASSASSIN"
+            ROGUE_SUBTLETY -> "SUB"
+            WARRIOR_ARMS -> "ARMS"
+            WARRIOR_FURY -> "FURY"
+            WARRIOR_PROTECTION -> "PROT"
+            MAGE_FROST -> "FROST"
+            MAGE_FIRE -> "FIRE"
+            MAGE_ARCANE -> "ARCANE"
+            PALADIN_RETRIBUTION -> "RET"
+            PALADIN_PROTECTION -> "PROT"
+            PALADIN_HOLY -> "HOLY"
+            HUNTER_BEAST_MASTERY -> "BM"
+            HUNTER_MARKSMANSHIP -> "MM"
+            HUNTER_SURVIVAL -> "SURV"
+            PRIEST_SHADOW -> "SHADOW"
+            PRIEST_HOLY -> "HOLY"
+            PRIEST_DISCIPLINE -> "DISC"
+            SHAMAN_ENHANCEMENT -> "ENH"
+            SHAMAN_ELEMENTAL -> "ELE"
+            SHAMAN_RESTORATION -> "RESTO"
+            WARLOCK_AFFLICTION -> "AFFL"
+            WARLOCK_DESTRUCTION -> "DESTRO"
+            WARLOCK_DEMONOLOGY -> "DEMO"
+            DRUID_FERAL_CAT -> "CAT"
+            DRUID_FERAL_BEAR -> "BEAR"
+            DRUID_BALANCE -> "BAL"
+            DRUID_RESTORATION -> "RESTO"
+        }
+
+    companion object {
+        fun forClass(wowClass: WowClassPreset): List<WowSpecPreset> = entries.filter { it.wowClass == wowClass }
+    }
 }
 
 data class SpellTemplate(
@@ -228,60 +519,75 @@ enum class OverlayLayoutPreset(
     val label: String,
     val spellScale: Float,
     val moveScale: Float,
+    val camScale: Float,
     val topBarScale: Float,
     val fishingScale: Float,
     val spellOffsetX: Float,
     val spellOffsetY: Float,
     val moveOffsetX: Float,
     val moveOffsetY: Float,
+    val camOffsetX: Float,
+    val camOffsetY: Float,
     val opacity: Float,
 ) {
     BAG_CLEAR(
         label = "Bag Clear",
-        spellScale = 0.84f,
+        spellScale = 0.86f,
         moveScale = 0.86f,
+        camScale = 0.86f,
         topBarScale = 0.92f,
         fishingScale = 0.90f,
         spellOffsetX = 0f,
         spellOffsetY = -38f,
         moveOffsetX = 0f,
         moveOffsetY = 0f,
-        opacity = 0.80f,
+        camOffsetX = 0f,
+        camOffsetY = -38f,
+        opacity = 0.82f,
     ),
     COMPACT(
         label = "Compact",
-        spellScale = 0.72f,
+        spellScale = 0.74f,
         moveScale = 0.76f,
+        camScale = 0.72f,
         topBarScale = 0.84f,
         fishingScale = 0.78f,
         spellOffsetX = 0f,
         spellOffsetY = -42f,
         moveOffsetX = 0f,
         moveOffsetY = 0f,
-        opacity = 0.72f,
+        camOffsetX = 0f,
+        camOffsetY = -42f,
+        opacity = 0.74f,
     ),
     CLASSIC(
         label = "Classic",
         spellScale = 0.92f,
         moveScale = 0.92f,
+        camScale = 0.90f,
         topBarScale = 0.95f,
         fishingScale = 0.94f,
         spellOffsetX = 0f,
         spellOffsetY = 0f,
         moveOffsetX = 0f,
         moveOffsetY = 0f,
-        opacity = 0.82f,
+        camOffsetX = 0f,
+        camOffsetY = 0f,
+        opacity = 0.84f,
     ),
     LARGE(
         label = "Large",
-        spellScale = 1.08f,
-        moveScale = 1.06f,
+        spellScale = 1.06f,
+        moveScale = 1.04f,
+        camScale = 1.02f,
         topBarScale = 1.02f,
         fishingScale = 1.06f,
         spellOffsetX = 0f,
         spellOffsetY = -32f,
         moveOffsetX = 0f,
         moveOffsetY = 0f,
+        camOffsetX = 0f,
+        camOffsetY = -32f,
         opacity = 0.86f,
     ),
 }
@@ -291,6 +597,7 @@ data class TouchDeckConfig(
     val inputStyle: InputPlayStyle = InputPlayStyle.TOUCH_DECK,
     val layoutMode: TouchLayoutMode = TouchLayoutMode.AUTO,
     val selectedClass: WowClassPreset = WowClassPreset.ACTION_BAR,
+    val selectedSpec: WowSpecPreset? = null,
     val fishingModeActive: Boolean = false,
     val verticalFishingMode: Boolean = false,
     val installFishingAddon: Boolean = true,
@@ -298,15 +605,18 @@ data class TouchDeckConfig(
     val splitRatio: Float = 0.50f,
     val fitPortraitTo16By9: Boolean = true,
     val preferFlexWideAspect: Boolean = false,
-    val overlayOpacity: Float = 0.80f,
-    val overlaySpellScale: Float = 0.84f,
+    val overlayOpacity: Float = 0.82f,
+    val overlaySpellScale: Float = 0.86f,
     val overlayMoveScale: Float = 0.86f,
+    val overlayCamScale: Float = 0.86f,
     val overlayTopBarScale: Float = 0.92f,
     val overlayFishingScale: Float = 0.90f,
     val overlaySpellOffsetX: Float = 0f,
     val overlaySpellOffsetY: Float = -38f,
     val overlayMoveOffsetX: Float = 0f,
     val overlayMoveOffsetY: Float = 0f,
+    val overlayCamOffsetX: Float = 0f,
+    val overlayCamOffsetY: Float = -38f,
     val overlayTopBarOffsetX: Float = 0f,
     val overlayTopBarOffsetY: Float = 0f,
     val showOverlayCameraPad: Boolean = true,
@@ -320,6 +630,9 @@ data class TouchDeckConfig(
     val cameraSensitivity: Float = 1.6f,
     val customOverrides: Map<String, Map<String, SpellSlot>> = emptyMap(),
 ) {
+    val resolvedSpec: WowSpecPreset
+        get() = selectedSpec?.takeIf { it.wowClass == selectedClass } ?: selectedClass.defaultSpec
+
     val effectiveLayoutMode: TouchLayoutMode
         get() = if (inputStyle.supportsTouchDeck) layoutMode else TouchLayoutMode.FULLSCREEN_CLEAN
 
@@ -340,34 +653,43 @@ data class TouchDeckConfig(
         get() = usesTouchControls || inputStyle == InputPlayStyle.KEYBOARD_MOUSE
 
     fun resolvedSpellsForPage(pageIndex: Int): List<SpellSlot> {
-        val defaults = TouchSpellPresets.pageSpells(selectedClass, pageIndex)
-        val overrides = customOverrides[selectedClass.name].orEmpty()
+        val spec = resolvedSpec
+        val defaults = TouchSpellPresets.pageSpells(spec, pageIndex)
+        val overrides = customOverrides[spec.name].orEmpty()
         return defaults.map { slot -> overrides[slot.id] ?: slot }
     }
 
     fun withEditedSlot(slot: SpellSlot): TouchDeckConfig {
-        val classMap = customOverrides[selectedClass.name].orEmpty().toMutableMap()
+        val key = resolvedSpec.name
+        val classMap = customOverrides[key].orEmpty().toMutableMap()
         classMap[slot.id] = slot
         val nextOverrides = customOverrides.toMutableMap()
-        nextOverrides[selectedClass.name] = classMap
+        nextOverrides[key] = classMap
         return copy(customOverrides = nextOverrides)
     }
 
     fun resetCurrentClass(): TouchDeckConfig {
         val nextOverrides = customOverrides.toMutableMap()
+        nextOverrides.remove(resolvedSpec.name)
         nextOverrides.remove(selectedClass.name)
         return copy(customOverrides = nextOverrides)
     }
 
+    fun withClassAndSpec(wowClass: WowClassPreset, spec: WowSpecPreset = wowClass.defaultSpec): TouchDeckConfig =
+        copy(selectedClass = wowClass, selectedSpec = spec)
+
     fun applyOverlayPreset(preset: OverlayLayoutPreset): TouchDeckConfig = copy(
         overlaySpellScale = preset.spellScale,
         overlayMoveScale = preset.moveScale,
+        overlayCamScale = preset.camScale,
         overlayTopBarScale = preset.topBarScale,
         overlayFishingScale = preset.fishingScale,
         overlaySpellOffsetX = preset.spellOffsetX,
         overlaySpellOffsetY = preset.spellOffsetY,
         overlayMoveOffsetX = preset.moveOffsetX,
         overlayMoveOffsetY = preset.moveOffsetY,
+        overlayCamOffsetX = preset.camOffsetX,
+        overlayCamOffsetY = preset.camOffsetY,
         overlayTopBarOffsetX = 0f,
         overlayTopBarOffsetY = 0f,
         overlayOpacity = preset.opacity,
@@ -483,169 +805,14 @@ object TouchSpellPresets {
         cooldownSeconds = cd,
     )
 
-    fun pageSpells(wowClass: WowClassPreset, page: Int): List<SpellSlot> = when (page) {
-        PAGE_MAIN -> mainBar(wowClass)
-        PAGE_SHIFT -> shiftBar(wowClass)
+    fun pageSpells(spec: WowSpecPreset, page: Int): List<SpellSlot> = when (page) {
+        PAGE_MAIN -> WowForeverSpellCatalog.mainBarForSpec(spec)
+        PAGE_SHIFT -> WowForeverSpellCatalog.shiftBarForSpec(spec)
         else -> utilityBar()
     }
 
-    private fun mainBar(wowClass: WowClassPreset): List<SpellSlot> = when (wowClass) {
-        WowClassPreset.ACTION_BAR -> listOf(
-            slot(0, 0, "Slot 1", SpellGlyph.SWORD, SpellSchoolColor.UTILITY),
-            slot(0, 1, "Slot 2", SpellGlyph.FIREBALL, SpellSchoolColor.FIRE),
-            slot(0, 2, "Slot 3", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST),
-            slot(0, 3, "Slot 4", SpellGlyph.LIGHTNING, SpellSchoolColor.ARCANE),
-            slot(0, 4, "Slot 5", SpellGlyph.AXE, SpellSchoolColor.BLOOD),
-            slot(0, 5, "Slot 6", SpellGlyph.FIST, SpellSchoolColor.PHYSICAL),
-            slot(0, 6, "Slot 7", SpellGlyph.SHIELD, SpellSchoolColor.HOLY),
-            slot(0, 7, "Slot 8", SpellGlyph.HEAL_CROSS, SpellSchoolColor.NATURE),
-            slot(0, 8, "Slot 9", SpellGlyph.STEALTH, SpellSchoolColor.SHADOW),
-            slot(0, 9, "Slot 0", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.UTILITY),
-            slot(0, 10, "Slot -", SpellGlyph.POTION, SpellSchoolColor.BLOOD),
-            slot(0, 11, "Slot =", SpellGlyph.MOUNT, SpellSchoolColor.UTILITY),
-        )
-        WowClassPreset.WARRIOR -> listOf(
-            slot(0, 0, "Heroic", SpellGlyph.SWORD, SpellSchoolColor.PHYSICAL),
-            slot(0, 1, "Charge", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.BLOOD, cd = 15f),
-            slot(0, 2, "Rend", SpellGlyph.AXE, SpellSchoolColor.BLOOD),
-            slot(0, 3, "Mortal", SpellGlyph.SWORD, SpellSchoolColor.BLOOD, cd = 6f),
-            slot(0, 4, "Overpower", SpellGlyph.AXE, SpellSchoolColor.FIRE, cd = 5f),
-            slot(0, 5, "Execute", SpellGlyph.SKULL, SpellSchoolColor.BLOOD),
-            slot(0, 6, "Whirlwind", SpellGlyph.STAR, SpellSchoolColor.PHYSICAL, cd = 10f),
-            slot(0, 7, "Thunder", SpellGlyph.LIGHTNING, SpellSchoolColor.FROST, cd = 4f),
-            slot(0, 8, "Hamstring", SpellGlyph.DAGGER, SpellSchoolColor.PHYSICAL),
-            slot(0, 9, "Pummel", SpellGlyph.FIST, SpellSchoolColor.BLOOD, cd = 10f),
-            slot(0, 10, "Shield Blk", SpellGlyph.SHIELD, SpellSchoolColor.PHYSICAL, cd = 5f),
-            slot(0, 11, "B. Shout", SpellGlyph.HOLY_LIGHT, SpellSchoolColor.HOLY),
-        )
-        WowClassPreset.MAGE -> listOf(
-            slot(0, 0, "Frostbolt", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST),
-            slot(0, 1, "Fireball", SpellGlyph.FIREBALL, SpellSchoolColor.FIRE),
-            slot(0, 2, "Fire Blast", SpellGlyph.FLAME, SpellSchoolColor.FIRE, cd = 8f),
-            slot(0, 3, "Arc. Miss", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE),
-            slot(0, 4, "Frost Nova", SpellGlyph.ICE_BARRIER, SpellSchoolColor.FROST, cd = 25f),
-            slot(0, 5, "Cone Cold", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST, cd = 10f),
-            slot(0, 6, "Blink", SpellGlyph.WING_BLINK, SpellSchoolColor.ARCANE, cd = 15f),
-            slot(0, 7, "Polymorph", SpellGlyph.STAR, SpellSchoolColor.ARCANE),
-            slot(0, 8, "Counter", SpellGlyph.DEMON_EYE, SpellSchoolColor.ARCANE, cd = 24f),
-            slot(0, 9, "Ice Shield", SpellGlyph.ICE_BARRIER, SpellSchoolColor.FROST, cd = 30f),
-            slot(0, 10, "Blizzard", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST),
-            slot(0, 11, "Arc. Int", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE),
-        )
-        WowClassPreset.PALADIN -> listOf(
-            slot(0, 0, "Crusader", SpellGlyph.SWORD, SpellSchoolColor.HOLY, cd = 6f),
-            slot(0, 1, "Judgement", SpellGlyph.HOLY_LIGHT, SpellSchoolColor.HOLY, cd = 8f),
-            slot(0, 2, "Seal Right", SpellGlyph.STAR, SpellSchoolColor.HOLY),
-            slot(0, 3, "Consecrate", SpellGlyph.FLAME, SpellSchoolColor.HOLY, cd = 8f),
-            slot(0, 4, "Flash Heal", SpellGlyph.HEAL_CROSS, SpellSchoolColor.HOLY),
-            slot(0, 5, "Holy Light", SpellGlyph.HEART, SpellSchoolColor.HOLY),
-            slot(0, 6, "Hammer Stn", SpellGlyph.AXE, SpellSchoolColor.HOLY, cd = 45f),
-            slot(0, 7, "Cleanse", SpellGlyph.LEAF, SpellSchoolColor.HOLY),
-            slot(0, 8, "Blessing", SpellGlyph.HOLY_LIGHT, SpellSchoolColor.HOLY),
-            slot(0, 9, "Freedom", SpellGlyph.WING_BLINK, SpellSchoolColor.HOLY, cd = 25f),
-            slot(0, 10, "Div Shield", SpellGlyph.HOLY_SHIELD, SpellSchoolColor.HOLY, cd = 60f),
-            slot(0, 11, "Lay Hands", SpellGlyph.HEART, SpellSchoolColor.HOLY, cd = 60f),
-        )
-        WowClassPreset.HUNTER -> listOf(
-            slot(0, 0, "Auto Shot", SpellGlyph.BOW, SpellSchoolColor.NATURE),
-            slot(0, 1, "Arcane Sht", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE, cd = 6f),
-            slot(0, 2, "Serpent", SpellGlyph.VENOM, SpellSchoolColor.NATURE),
-            slot(0, 3, "Aimed Shot", SpellGlyph.TARGET, SpellSchoolColor.FIRE, cd = 6f),
-            slot(0, 4, "Multi-Shot", SpellGlyph.BOW, SpellSchoolColor.NATURE, cd = 10f),
-            slot(0, 5, "Concuss", SpellGlyph.STAR, SpellSchoolColor.ARCANE, cd = 12f),
-            slot(0, 6, "Mark", SpellGlyph.TARGET, SpellSchoolColor.BLOOD),
-            slot(0, 7, "Raptor", SpellGlyph.AXE, SpellSchoolColor.PHYSICAL, cd = 6f),
-            slot(0, 8, "Wing Clip", SpellGlyph.DAGGER, SpellSchoolColor.PHYSICAL),
-            slot(0, 9, "Pet Attack", SpellGlyph.PAW, SpellSchoolColor.BLOOD),
-            slot(0, 10, "Mend Pet", SpellGlyph.HEART, SpellSchoolColor.NATURE),
-            slot(0, 11, "Feign Dth", SpellGlyph.SKULL, SpellSchoolColor.SHADOW, cd = 30f),
-        )
-        WowClassPreset.ROGUE -> listOf(
-            slot(0, 0, "Sinister", SpellGlyph.DAGGER, SpellSchoolColor.PHYSICAL),
-            slot(0, 1, "Eviscerate", SpellGlyph.SWORD, SpellSchoolColor.BLOOD),
-            slot(0, 2, "Backstab", SpellGlyph.DAGGER, SpellSchoolColor.BLOOD),
-            slot(0, 3, "Slice Dice", SpellGlyph.STAR, SpellSchoolColor.HOLY),
-            slot(0, 4, "Gouge", SpellGlyph.DEMON_EYE, SpellSchoolColor.PHYSICAL, cd = 10f),
-            slot(0, 5, "Kick", SpellGlyph.FIST, SpellSchoolColor.BLOOD, cd = 10f),
-            slot(0, 6, "Kidney", SpellGlyph.SKULL, SpellSchoolColor.BLOOD, cd = 20f),
-            slot(0, 7, "Stealth", SpellGlyph.STEALTH, SpellSchoolColor.SHADOW, cd = 10f),
-            slot(0, 8, "Sprint", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.HOLY, cd = 60f),
-            slot(0, 9, "Evasion", SpellGlyph.WING_BLINK, SpellSchoolColor.ARCANE, cd = 60f),
-            slot(0, 10, "Blind", SpellGlyph.VENOM, SpellSchoolColor.FEL, cd = 60f),
-            slot(0, 11, "Vanish", SpellGlyph.STEALTH, SpellSchoolColor.SHADOW, cd = 60f),
-        )
-        WowClassPreset.PRIEST -> listOf(
-            slot(0, 0, "Smite", SpellGlyph.HOLY_LIGHT, SpellSchoolColor.HOLY),
-            slot(0, 1, "SW: Pain", SpellGlyph.SHADOW_BOLT, SpellSchoolColor.SHADOW),
-            slot(0, 2, "Mind Blast", SpellGlyph.DEMON_EYE, SpellSchoolColor.SHADOW, cd = 8f),
-            slot(0, 3, "Mind Flay", SpellGlyph.SHADOW_BOLT, SpellSchoolColor.SHADOW),
-            slot(0, 4, "PW: Shield", SpellGlyph.HOLY_SHIELD, SpellSchoolColor.HOLY, cd = 4f),
-            slot(0, 5, "Renew", SpellGlyph.LEAF, SpellSchoolColor.HOLY),
-            slot(0, 6, "Flash Heal", SpellGlyph.HEAL_CROSS, SpellSchoolColor.HOLY),
-            slot(0, 7, "Great Heal", SpellGlyph.HEART, SpellSchoolColor.HOLY),
-            slot(0, 8, "Dispel", SpellGlyph.STAR, SpellSchoolColor.ARCANE),
-            slot(0, 9, "Psychic", SpellGlyph.SKULL, SpellSchoolColor.SHADOW, cd = 30f),
-            slot(0, 10, "Fade", SpellGlyph.STEALTH, SpellSchoolColor.SHADOW, cd = 30f),
-            slot(0, 11, "Fortitude", SpellGlyph.HOLY_SHIELD, SpellSchoolColor.HOLY),
-        )
-        WowClassPreset.SHAMAN -> listOf(
-            slot(0, 0, "Lightning", SpellGlyph.LIGHTNING, SpellSchoolColor.FROST),
-            slot(0, 1, "Chain Lgt", SpellGlyph.LIGHTNING, SpellSchoolColor.FROST, cd = 6f),
-            slot(0, 2, "Earth Shk", SpellGlyph.FIST, SpellSchoolColor.NATURE, cd = 6f),
-            slot(0, 3, "Flame Shk", SpellGlyph.FLAME, SpellSchoolColor.FIRE, cd = 6f),
-            slot(0, 4, "Frost Shk", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST, cd = 6f),
-            slot(0, 5, "Stormstrk", SpellGlyph.AXE, SpellSchoolColor.FROST, cd = 10f),
-            slot(0, 6, "Heal Wave", SpellGlyph.HEAL_CROSS, SpellSchoolColor.NATURE),
-            slot(0, 7, "Lesser Hl", SpellGlyph.HEART, SpellSchoolColor.NATURE),
-            slot(0, 8, "Searing", SpellGlyph.TOTEM, SpellSchoolColor.FIRE),
-            slot(0, 9, "Earthbind", SpellGlyph.TOTEM, SpellSchoolColor.NATURE, cd = 15f),
-            slot(0, 10, "Purge", SpellGlyph.STAR, SpellSchoolColor.ARCANE),
-            slot(0, 11, "Ghost Wolf", SpellGlyph.PAW, SpellSchoolColor.FROST),
-        )
-        WowClassPreset.WARLOCK -> listOf(
-            slot(0, 0, "Shadow Blt", SpellGlyph.SHADOW_BOLT, SpellSchoolColor.SHADOW),
-            slot(0, 1, "Corruption", SpellGlyph.SKULL, SpellSchoolColor.SHADOW),
-            slot(0, 2, "Immolate", SpellGlyph.FLAME, SpellSchoolColor.FIRE),
-            slot(0, 3, "Agony", SpellGlyph.DEMON_EYE, SpellSchoolColor.SHADOW),
-            slot(0, 4, "Drain Life", SpellGlyph.HEART, SpellSchoolColor.FEL),
-            slot(0, 5, "Drain Soul", SpellGlyph.SHADOW_BOLT, SpellSchoolColor.SHADOW),
-            slot(0, 6, "Fear", SpellGlyph.SKULL, SpellSchoolColor.SHADOW),
-            slot(0, 7, "Life Tap", SpellGlyph.POTION, SpellSchoolColor.BLOOD),
-            slot(0, 8, "Siphon", SpellGlyph.VENOM, SpellSchoolColor.FEL),
-            slot(0, 9, "Death Coil", SpellGlyph.SKULL, SpellSchoolColor.FEL, cd = 60f),
-            slot(0, 10, "Pet Attack", SpellGlyph.DEMON_EYE, SpellSchoolColor.FEL),
-            slot(0, 11, "Healthstne", SpellGlyph.POTION, SpellSchoolColor.FEL, cd = 60f),
-        )
-        WowClassPreset.DRUID -> listOf(
-            slot(0, 0, "Wrath", SpellGlyph.STAR, SpellSchoolColor.NATURE),
-            slot(0, 1, "Moonfire", SpellGlyph.MOON, SpellSchoolColor.ARCANE),
-            slot(0, 2, "Starfire", SpellGlyph.MOON, SpellSchoolColor.ARCANE),
-            slot(0, 3, "Swarm", SpellGlyph.LEAF, SpellSchoolColor.NATURE),
-            slot(0, 4, "Rejuv", SpellGlyph.LEAF, SpellSchoolColor.NATURE),
-            slot(0, 5, "Regrowth", SpellGlyph.HEART, SpellSchoolColor.NATURE),
-            slot(0, 6, "Heal Touch", SpellGlyph.HEAL_CROSS, SpellSchoolColor.NATURE),
-            slot(0, 7, "Roots", SpellGlyph.LEAF, SpellSchoolColor.NATURE),
-            slot(0, 8, "Bear Form", SpellGlyph.PAW, SpellSchoolColor.BLOOD),
-            slot(0, 9, "Cat Form", SpellGlyph.PAW, SpellSchoolColor.FIRE),
-            slot(0, 10, "Travel", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.NATURE),
-            slot(0, 11, "MotW", SpellGlyph.PAW, SpellSchoolColor.NATURE),
-        )
-    }
-
-    private fun shiftBar(wowClass: WowClassPreset): List<SpellSlot> = listOf(
-        slot(1, 0, "Shift 1", wowClass.emblem, SpellSchoolColor.FIRE),
-        slot(1, 1, "Shift 2", SpellGlyph.STAR, SpellSchoolColor.ARCANE),
-        slot(1, 2, "Shift 3", SpellGlyph.SHIELD, SpellSchoolColor.PHYSICAL),
-        slot(1, 3, "Shift 4", SpellGlyph.LIGHTNING, SpellSchoolColor.FROST),
-        slot(1, 4, "Shift 5", SpellGlyph.HEAL_CROSS, SpellSchoolColor.HOLY),
-        slot(1, 5, "Shift 6", SpellGlyph.SHADOW_BOLT, SpellSchoolColor.SHADOW),
-        slot(1, 6, "Trinket 1", SpellGlyph.STAR, SpellSchoolColor.HOLY, cd = 60f),
-        slot(1, 7, "Trinket 2", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE, cd = 60f),
-        slot(1, 8, "HP Potion", SpellGlyph.POTION, SpellSchoolColor.BLOOD, cd = 60f),
-        slot(1, 9, "Mana Pot", SpellGlyph.POTION, SpellSchoolColor.FROST, cd = 60f),
-        slot(1, 10, "Bandage", SpellGlyph.HEAL_CROSS, SpellSchoolColor.NATURE, cd = 60f),
-        slot(1, 11, "Mount", SpellGlyph.MOUNT, SpellSchoolColor.UTILITY, cd = 3f),
-    )
+    fun pageSpells(wowClass: WowClassPreset, page: Int): List<SpellSlot> =
+        pageSpells(wowClass.defaultSpec, page)
 
     private fun utilityBar(): List<SpellSlot> = listOf(
         slot(2, 0, "All Bags", SpellGlyph.SCROLL, SpellSchoolColor.UTILITY, SpellModifier.SHIFT, SpellKey.KEY_B, cd = 0f),
@@ -662,67 +829,9 @@ object TouchSpellPresets {
         slot(2, 11, "Game Menu", SpellGlyph.SHIELD, SpellSchoolColor.BLOOD, SpellModifier.NONE, SpellKey.KEY_ESC, cd = 0f),
     )
 
-    fun classAbilityCatalog(wowClass: WowClassPreset): List<SpellTemplate> {
-        val baseFromMain = mainBar(wowClass).map {
-            SpellTemplate(it.label, it.glyph, it.school, it.cooldownSeconds)
-        }
-        val extras = when (wowClass) {
-            WowClassPreset.ROGUE -> listOf(
-                SpellTemplate("Auto Atk", SpellGlyph.SWORD, SpellSchoolColor.PHYSICAL, 0f),
-                SpellTemplate("Ambush", SpellGlyph.DAGGER, SpellSchoolColor.BLOOD),
-                SpellTemplate("Cheap Shot", SpellGlyph.FIST, SpellSchoolColor.BLOOD),
-                SpellTemplate("Garrote", SpellGlyph.VENOM, SpellSchoolColor.BLOOD),
-                SpellTemplate("Rupture", SpellGlyph.FLAME, SpellSchoolColor.BLOOD),
-                SpellTemplate("Sap", SpellGlyph.STEALTH, SpellSchoolColor.SHADOW),
-                SpellTemplate("Feint", SpellGlyph.WING_BLINK, SpellSchoolColor.PHYSICAL, 10f),
-                SpellTemplate("Blade Flur", SpellGlyph.AXE, SpellSchoolColor.FIRE, 60f),
-                SpellTemplate("Adrenaline", SpellGlyph.LIGHTNING, SpellSchoolColor.HOLY, 60f),
-                SpellTemplate("Cold Blood", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST, 60f),
-                SpellTemplate("Pick Pckt", SpellGlyph.SCROLL, SpellSchoolColor.UTILITY, 0f),
-                SpellTemplate("Throw", SpellGlyph.BOW, SpellSchoolColor.PHYSICAL, 0f),
-            )
-            WowClassPreset.WARRIOR -> listOf(
-                SpellTemplate("Auto Atk", SpellGlyph.SWORD, SpellSchoolColor.PHYSICAL, 0f),
-                SpellTemplate("Taunt", SpellGlyph.SKULL, SpellSchoolColor.BLOOD, 8f),
-                SpellTemplate("Sunder", SpellGlyph.AXE, SpellSchoolColor.PHYSICAL),
-                SpellTemplate("Revenge", SpellGlyph.SHIELD, SpellSchoolColor.BLOOD, 5f),
-                SpellTemplate("Cleave", SpellGlyph.AXE, SpellSchoolColor.FIRE),
-                SpellTemplate("Bloodthrst", SpellGlyph.HEART, SpellSchoolColor.BLOOD, 6f),
-                SpellTemplate("Intercept", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.FIRE, 30f),
-                SpellTemplate("Demo Shout", SpellGlyph.DEMON_EYE, SpellSchoolColor.SHADOW),
-                SpellTemplate("Battle St", SpellGlyph.SWORD, SpellSchoolColor.UTILITY),
-                SpellTemplate("Def Stance", SpellGlyph.SHIELD, SpellSchoolColor.FROST),
-                SpellTemplate("Zerk Stnc", SpellGlyph.FLAME, SpellSchoolColor.BLOOD),
-            )
-            WowClassPreset.MAGE -> listOf(
-                SpellTemplate("Pyroblast", SpellGlyph.FIREBALL, SpellSchoolColor.FIRE),
-                SpellTemplate("Scorch", SpellGlyph.FLAME, SpellSchoolColor.FIRE),
-                SpellTemplate("Arc. Expl", SpellGlyph.ARCANE, SpellSchoolColor.ARCANE),
-                SpellTemplate("Flamestrk", SpellGlyph.FLAME, SpellSchoolColor.FIRE),
-                SpellTemplate("Ice Block", SpellGlyph.ICE_BARRIER, SpellSchoolColor.FROST, 60f),
-                SpellTemplate("Cold Snap", SpellGlyph.FROSTBOLT, SpellSchoolColor.FROST, 60f),
-                SpellTemplate("Evocation", SpellGlyph.STAR, SpellSchoolColor.ARCANE, 60f),
-                SpellTemplate("Wand", SpellGlyph.STAR, SpellSchoolColor.UTILITY, 0f),
-            )
-            WowClassPreset.HUNTER -> listOf(
-                SpellTemplate("Freeze Trp", SpellGlyph.ICE_BARRIER, SpellSchoolColor.FROST, 15f),
-                SpellTemplate("Immo Trap", SpellGlyph.FLAME, SpellSchoolColor.FIRE, 15f),
-                SpellTemplate("Scatter", SpellGlyph.TARGET, SpellSchoolColor.FIRE, 30f),
-                SpellTemplate("Rapid Fire", SpellGlyph.BOW, SpellSchoolColor.FIRE, 60f),
-                SpellTemplate("Aspect Hwk", SpellGlyph.WING_BLINK, SpellSchoolColor.NATURE),
-                SpellTemplate("Cheetah", SpellGlyph.BOOT_SPRINT, SpellSchoolColor.NATURE),
-                SpellTemplate("Call Pet", SpellGlyph.PAW, SpellSchoolColor.NATURE),
-            )
-            else -> listOf(
-                SpellTemplate("Auto Atk", SpellGlyph.SWORD, SpellSchoolColor.PHYSICAL, 0f),
-                SpellTemplate("Interact", SpellGlyph.TARGET, SpellSchoolColor.UTILITY, 0f),
-                SpellTemplate("HP Potion", SpellGlyph.POTION, SpellSchoolColor.BLOOD, 60f),
-                SpellTemplate("Mana Pot", SpellGlyph.POTION, SpellSchoolColor.FROST, 60f),
-                SpellTemplate("Bandage", SpellGlyph.HEAL_CROSS, SpellSchoolColor.NATURE, 60f),
-                SpellTemplate("Mount", SpellGlyph.MOUNT, SpellSchoolColor.UTILITY, 3f),
-                SpellTemplate("Hearth", SpellGlyph.HOLY_LIGHT, SpellSchoolColor.HOLY, 60f),
-            )
-        }
-        return (baseFromMain + extras).distinctBy { it.label }
-    }
+    fun classAbilityCatalog(wowClass: WowClassPreset): List<SpellTemplate> =
+        WowForeverSpellCatalog.fullClassSpellbook(wowClass)
+
+    fun specAbilityCatalog(spec: WowSpecPreset): List<SpellTemplate> =
+        WowForeverSpellCatalog.specSpellbook(spec)
 }

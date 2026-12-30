@@ -42,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Keyboard
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -89,6 +91,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +100,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import app.gamenative.ui.theme.WowBronze
 import app.gamenative.ui.theme.WowGold
 import app.gamenative.ui.theme.WowMuted
@@ -178,7 +184,7 @@ fun TouchControlDividerBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    ClassPresetPill(config.selectedClass, onSelectClassClick)
+                    ClassPresetPill(config.resolvedSpec, onSelectClassClick, compact = true)
                     DeckChip(
                         label = if (config.fishingModeActive) "FISH ON" else "FISH",
                         active = config.fishingModeActive,
@@ -261,7 +267,7 @@ fun TouchControlDividerBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                ClassPresetPill(config.selectedClass, onSelectClassClick)
+                ClassPresetPill(config.resolvedSpec, onSelectClassClick)
 
                 Row(
                     modifier = Modifier
@@ -367,7 +373,7 @@ fun SplitBottomSpellDeck(
     onEditSlotRequested: (SpellSlot) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spells = remember(config.selectedClass, config.activeBarPage, config.customOverrides) {
+    val spells = remember(config.selectedClass, config.selectedSpec, config.activeBarPage, config.customOverrides) {
         config.resolvedSpellsForPage(config.activeBarPage)
     }
     var autoRunVisual by remember { mutableStateOf(false) }
@@ -545,7 +551,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     onHideOverlay: () -> Unit,
     onOpenQuickMenu: () -> Unit,
 ) {
-    val spells = remember(config.selectedClass, config.activeBarPage, config.customOverrides) {
+    val spells = remember(config.selectedClass, config.selectedSpec, config.activeBarPage, config.customOverrides) {
         config.resolvedSpellsForPage(config.activeBarPage)
     }
     var autoRunVisual by remember { mutableStateOf(false) }
@@ -564,6 +570,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
     val alpha = if (isLayoutMode) 0.96f else config.overlayOpacity.coerceIn(0.25f, 0.98f)
     val moveScale = config.overlayMoveScale.coerceIn(0.60f, 1.25f)
     val spellScale = config.overlaySpellScale.coerceIn(0.60f, 1.25f)
+    val camScale = config.overlayCamScale.coerceIn(0.55f, 1.35f)
     val topBarScale = config.overlayTopBarScale.coerceIn(0.75f, 1.15f)
     val density = LocalDensity.current
 
@@ -628,9 +635,13 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            SpellGlyphIcon(config.selectedClass.emblem, config.selectedClass.classColor, Modifier.size((14f * topBarScale).dp))
+                            SpellGlyphIcon(config.resolvedSpec.emblem, config.selectedClass.classColor, Modifier.size((14f * topBarScale).dp))
                             Text(
-                                text = config.selectedClass.displayName.uppercase(),
+                                text = if (config.selectedClass == WowClassPreset.ACTION_BAR) {
+                                    config.selectedClass.displayName.uppercase()
+                                } else {
+                                    "${config.selectedClass.displayName.uppercase()} • ${config.resolvedSpec.shortSpecTag}"
+                                },
                                 color = config.selectedClass.classColor,
                                 fontSize = (9.5f * topBarScale).coerceIn(8f, 11f).sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -669,7 +680,7 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                         onClick = { onConfigChange(config.copy(topBarCollapsed = true)) },
                         uiScale = topBarScale,
                     )
-                    ClassPresetPill(config.selectedClass, onSelectClassClick, uiScale = topBarScale)
+                    ClassPresetPill(config.resolvedSpec, onSelectClassClick, uiScale = topBarScale)
                     BarHairlineDivider()
                     DeckChip("FISH", config.fishingModeActive, Color(0xFF38BDF8), uiScale = topBarScale, onClick = onToggleFishingMode)
                     DeckChip(
@@ -796,19 +807,14 @@ fun BoxScope.LandscapeOverlaySpellDeck(
         }
     }
 
-    // 3. Spell Thumb Zone (Ergonomic Radial Thumb-Arc in ARC mode, or Classic 4x3 Grid in GRID mode)
-    val arcCamWidth = 56f
-    val spellBaseWidth = when {
-        isMobileArc && config.showOverlayCameraPad -> MOBILE_ARC_BASE_WIDTH_DP + arcCamWidth + 4f
-        isMobileArc -> MOBILE_ARC_BASE_WIDTH_DP
-        config.showOverlayCameraPad -> 334f
-        else -> 256f
-    }
+    // 3. Independent Spell Zone (Mobile Thumb-Arc or Classic 4x3 Grid — resizes & drags separately from CAM!)
+    val spellBaseWidth = if (isMobileArc) MOBILE_ARC_BASE_WIDTH_DP else 256f
     val spellBaseHeight = if (isMobileArc) MOBILE_ARC_BASE_HEIGHT_DP else 212f
     val spellWidthDp = (spellBaseWidth * spellScale).dp
     val spellHeightDp = (spellBaseHeight * spellScale).dp
-    val spellOffsetXPx = with(density) { config.overlaySpellOffsetX.coerceIn(-420f, 220f).dp.roundToPx() }
+    val spellOffsetXPx = with(density) { config.overlaySpellOffsetX.coerceIn(-460f, 260f).dp.roundToPx() }
     val spellOffsetYPx = with(density) { config.overlaySpellOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
+    val camBaseClearanceDp = if (config.showOverlayCameraPad) 76.dp else 10.dp
 
     if (!rightDeckTucked || isLayoutMode) {
         Box(
@@ -816,97 +822,51 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                 .align(spellAlignment)
                 .offset { IntOffset(spellOffsetXPx, spellOffsetYPx) }
                 .displayCutoutPadding()
-                .padding(10.dp)
+                .padding(
+                    start = if (config.swapHands) camBaseClearanceDp else 10.dp,
+                    end = if (config.swapHands) 10.dp else camBaseClearanceDp,
+                    top = 10.dp,
+                    bottom = 10.dp,
+                )
                 .width(spellWidthDp)
                 .height(spellHeightDp)
                 .alpha(alpha),
         ) {
             if (isMobileArc) {
-                Row(
+                MobileThumbArcDeck(
+                    spells = spells,
+                    isEditMode = isEditMode,
+                    config = config,
+                    controller = controller,
+                    onEditSlot = onEditSlotRequested,
+                    uiScale = spellScale,
+                    onTuckDeck = if (!isLayoutMode && !isEditMode) {
+                        { rightDeckTucked = true }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy((4f * spellScale).coerceAtLeast(2.5f).dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    if (config.swapHands && config.showOverlayCameraPad) {
-                        CameraAndMouseCluster(
-                            sensitivity = config.cameraSensitivity,
-                            hapticEnabled = config.hapticFeedback,
-                            controller = controller,
-                            uiScale = (spellScale * 0.90f).coerceIn(0.60f, 1.15f),
-                            modifier = Modifier
-                                .width((arcCamWidth * spellScale).dp)
-                                .height((174f * spellScale).dp),
-                        )
-                    }
-                    MobileThumbArcDeck(
-                        spells = spells,
-                        isEditMode = isEditMode,
-                        config = config,
-                        controller = controller,
-                        onEditSlot = onEditSlotRequested,
-                        uiScale = spellScale,
-                        onTuckDeck = if (!isLayoutMode && !isEditMode) {
-                            { rightDeckTucked = true }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .width((MOBILE_ARC_BASE_WIDTH_DP * spellScale).dp)
-                            .fillMaxHeight(),
-                    )
-                    if (!config.swapHands && config.showOverlayCameraPad) {
-                        CameraAndMouseCluster(
-                            sensitivity = config.cameraSensitivity,
-                            hapticEnabled = config.hapticFeedback,
-                            controller = controller,
-                            uiScale = (spellScale * 0.90f).coerceIn(0.60f, 1.15f),
-                            modifier = Modifier
-                                .width((arcCamWidth * spellScale).dp)
-                                .height((174f * spellScale).dp),
-                        )
-                    }
-                }
+                )
             } else {
-                Row(
+                SpellIconMatrix(
+                    spells = spells,
+                    columns = 4,
+                    isEditMode = isEditMode,
+                    config = config,
+                    controller = controller,
+                    onEditSlot = onEditSlotRequested,
+                    uiScale = spellScale,
+                    onTuckDeck = if (!isLayoutMode && !isEditMode) {
+                        { rightDeckTucked = true }
+                    } else {
+                        null
+                    },
                     modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy((5f * spellScale).coerceAtLeast(3f).dp),
-                ) {
-                    SpellIconMatrix(
-                        spells = spells,
-                        columns = 4,
-                        isEditMode = isEditMode,
-                        config = config,
-                        controller = controller,
-                        onEditSlot = onEditSlotRequested,
-                        uiScale = spellScale,
-                        onTuckDeck = if (!isLayoutMode && !isEditMode) {
-                            { rightDeckTucked = true }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier
-                            .weight(if (config.showOverlayCameraPad) 0.76f else 1f)
-                            .fillMaxHeight(),
-                    )
-                    if (config.showOverlayCameraPad) {
-                        CameraAndMouseCluster(
-                            sensitivity = config.cameraSensitivity,
-                            hapticEnabled = config.hapticFeedback,
-                            controller = controller,
-                            uiScale = spellScale,
-                            modifier = Modifier.weight(0.24f).fillMaxHeight(),
-                        )
-                    }
-                }
+                )
             }
             if (isLayoutMode) {
                 OverlayLayoutHandle(
-                    label = when {
-                        isMobileArc && config.showOverlayCameraPad -> "ARC + CAM"
-                        isMobileArc -> "MOBILE ARC"
-                        config.showOverlayCameraPad -> "SPELLS + CAM"
-                        else -> "SPELLS"
-                    },
+                    label = if (isMobileArc) "MOBILE ARC" else "SPELLS",
                     scale = spellScale,
                     onScaleDelta = { delta ->
                         val next = (latestConfig.overlaySpellScale + delta).coerceIn(0.60f, 1.25f)
@@ -915,12 +875,56 @@ fun BoxScope.LandscapeOverlaySpellDeck(
                     onDragDeltaDp = { dxDp, dyDp ->
                         latestOnConfigChange(
                             latestConfig.copy(
-                                overlaySpellOffsetX = (latestConfig.overlaySpellOffsetX + dxDp).coerceIn(-420f, 220f),
+                                overlaySpellOffsetX = (latestConfig.overlaySpellOffsetX + dxDp).coerceIn(-460f, 260f),
                                 overlaySpellOffsetY = (latestConfig.overlaySpellOffsetY + dyDp).coerceIn(-220f, 40f),
                             ),
                         )
                     },
                 )
+            }
+        }
+
+        // 4. Independent Standalone Camera & Mouse Pad (resizes & drags completely separately from ARC / SPELLS!)
+        if (config.showOverlayCameraPad) {
+            val camWidthDp = (62f * camScale).dp
+            val camHeightDp = ((if (isMobileArc) 182f else 212f) * camScale).dp
+            val camOffsetXPx = with(density) { config.overlayCamOffsetX.coerceIn(-480f, 220f).dp.roundToPx() }
+            val camOffsetYPx = with(density) { config.overlayCamOffsetY.coerceIn(-220f, 40f).dp.roundToPx() }
+            Box(
+                modifier = Modifier
+                    .align(spellAlignment)
+                    .offset { IntOffset(camOffsetXPx, camOffsetYPx) }
+                    .displayCutoutPadding()
+                    .padding(10.dp)
+                    .width(camWidthDp)
+                    .height(camHeightDp)
+                    .alpha(alpha),
+            ) {
+                CameraAndMouseCluster(
+                    sensitivity = config.cameraSensitivity,
+                    hapticEnabled = config.hapticFeedback,
+                    controller = controller,
+                    uiScale = camScale,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (isLayoutMode) {
+                    OverlayLayoutHandle(
+                        label = "CAM",
+                        scale = camScale,
+                        onScaleDelta = { delta ->
+                            val next = (latestConfig.overlayCamScale + delta).coerceIn(0.55f, 1.35f)
+                            latestOnConfigChange(latestConfig.copy(overlayCamScale = next))
+                        },
+                        onDragDeltaDp = { dxDp, dyDp ->
+                            latestOnConfigChange(
+                                latestConfig.copy(
+                                    overlayCamOffsetX = (latestConfig.overlayCamOffsetX + dxDp).coerceIn(-480f, 220f),
+                                    overlayCamOffsetY = (latestConfig.overlayCamOffsetY + dyDp).coerceIn(-220f, 40f),
+                                ),
+                            )
+                        },
+                    )
+                }
             }
         }
     } else {
@@ -1076,7 +1080,7 @@ internal fun OverlayLayoutHandle(
     val latestOnDrag by rememberUpdatedState(onDragDeltaDp)
     val latestOnScale by rememberUpdatedState(onScaleDelta)
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(14.dp))
@@ -1092,53 +1096,25 @@ internal fun OverlayLayoutHandle(
             },
         contentAlignment = Alignment.Center,
     ) {
+        val isNarrow = maxWidth < 110.dp
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = Color(0xE80A111D),
             border = BorderStroke(1.dp, WowGold.copy(alpha = 0.85f)),
-            modifier = Modifier.padding(4.dp),
+            modifier = Modifier.padding(3.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+            if (isNarrow) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(Icons.Default.OpenWith, contentDescription = null, tint = WowGold, modifier = Modifier.size(12.dp))
                     Text(
-                        text = "$label • DRAG",
+                        text = label,
                         color = WowGold,
-                        fontSize = 8.5.sp,
+                        fontSize = 8.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Surface(
-                        onClick = { latestOnScale(-0.06f) },
-                        shape = CircleShape,
-                        color = Color(0xFF1E293B),
-                        border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
-                    ) {
-                        Text(
-                            text = "−",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
-                        )
-                    }
-                    Text(
-                        text = "${(scale * 100).roundToInt()}%",
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
                     )
                     Surface(
                         onClick = { latestOnScale(0.06f) },
@@ -1149,10 +1125,89 @@ internal fun OverlayLayoutHandle(
                         Text(
                             text = "+",
                             color = Color.White,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Black,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                         )
+                    }
+                    Text(
+                        text = "${(scale * 100).roundToInt()}%",
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Surface(
+                        onClick = { latestOnScale(-0.06f) },
+                        shape = CircleShape,
+                        color = Color(0xFF1E293B),
+                        border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = "−",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(Icons.Default.OpenWith, contentDescription = null, tint = WowGold, modifier = Modifier.size(12.dp))
+                        Text(
+                            text = "$label • DRAG",
+                            color = WowGold,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            onClick = { latestOnScale(-0.06f) },
+                            shape = CircleShape,
+                            color = Color(0xFF1E293B),
+                            border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
+                        ) {
+                            Text(
+                                text = "−",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
+                            )
+                        }
+                        Text(
+                            text = "${(scale * 100).roundToInt()}%",
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Surface(
+                            onClick = { latestOnScale(0.06f) },
+                            shape = CircleShape,
+                            color = Color(0xFF1E293B),
+                            border = BorderStroke(1.dp, WowGold.copy(alpha = 0.7f)),
+                        ) {
+                            Text(
+                                text = "+",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -1172,10 +1227,17 @@ internal fun BarHairlineDivider() {
 
 @Composable
 private fun ClassPresetPill(
-    wowClass: WowClassPreset,
+    spec: WowSpecPreset,
     onClick: () -> Unit,
     uiScale: Float = 1f,
+    compact: Boolean = false,
 ) {
+    val wowClass = spec.wowClass
+    val label = when {
+        wowClass == WowClassPreset.ACTION_BAR -> wowClass.displayName.uppercase()
+        compact -> wowClass.displayName.uppercase()
+        else -> "${wowClass.displayName.uppercase()} • ${spec.shortSpecTag}"
+    }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(9.dp),
@@ -1187,11 +1249,11 @@ private fun ClassPresetPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy((4f * uiScale).dp),
         ) {
-            SpellGlyphIcon(wowClass.emblem, wowClass.classColor, Modifier.size((14.5f * uiScale).coerceIn(12f, 18f).dp))
+            SpellGlyphIcon(spec.emblem, wowClass.classColor, Modifier.size((15f * uiScale).coerceIn(12f, 18f).dp))
             Text(
-                text = wowClass.displayName.uppercase(),
+                text = label,
                 color = wowClass.classColor,
-                fontSize = (9.8f * uiScale).coerceIn(8.2f, 11.5f).sp,
+                fontSize = (9.5f * uiScale).coerceIn(8f, 11.2f).sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
             )
@@ -1461,19 +1523,22 @@ private fun SpellTouchTile(
         }
 
         if (showKeybind) {
+            val badgeSp = (8f * uiScale).coerceIn(6.5f, 9.5f)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(2.5.dp)
-                    .background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(4.dp))
-                    .padding(horizontal = (3.5f * uiScale).coerceIn(2.5f, 4.5f).dp, vertical = 0.5.dp),
+                    .padding(2.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = (3.5f * uiScale).coerceIn(2.5f, 4.5f).dp, vertical = 1.dp),
             ) {
                 Text(
                     text = slot.keybindBadge,
                     color = Color(0xFFFDE68A),
-                    fontSize = (8f * uiScale).coerceIn(6.5f, 9.5f).sp,
+                    fontSize = badgeSp.sp,
+                    lineHeight = (badgeSp + 1f).sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 )
             }
         }
@@ -1491,13 +1556,14 @@ private fun SpellTouchTile(
         }
 
         if (showLabel) {
+            val labelSp = (8.6f * uiScale).coerceIn(6.8f, 10f)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.80f)),
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f)),
                         ),
                     )
                     .padding(horizontal = 2.dp, vertical = 1.5.dp),
@@ -1506,10 +1572,13 @@ private fun SpellTouchTile(
                 Text(
                     text = slot.label,
                     color = Color(0xFFF8FAFC),
-                    fontSize = (8.6f * uiScale).coerceIn(6.8f, 10f).sp,
+                    fontSize = labelSp.sp,
+                    lineHeight = (labelSp + 1.5f).sp,
+                    letterSpacing = (-0.2).sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 )
             }
         }
@@ -1565,25 +1634,6 @@ private fun MobileThumbArcDeck(
             }
         }
 
-        if (isEditMode) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xE00A101C),
-                border = BorderStroke(1.dp, WowGold),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 2.dp),
-            ) {
-                Text(
-                    text = "EDIT — TAP ANY SPELL",
-                    color = WowGold,
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                )
-            }
-        }
-
         placements.forEach { placement ->
             val slot = spells.getOrNull(placement.slotIndex) ?: return@forEach
             val leftDp = (placement.centerXDp - placement.diameterDp / 2f).dp
@@ -1602,6 +1652,27 @@ private fun MobileThumbArcDeck(
                     .offset(x = leftDp, y = topDp)
                     .size(placement.diameterDp.dp),
             )
+        }
+
+        if (isEditMode) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = Color(0xEB0A101C),
+                border = BorderStroke(1.2.dp, WowGold),
+                modifier = Modifier
+                    .align(if (config.swapHands) Alignment.TopEnd else Alignment.TopStart)
+                    .padding(top = 2.dp, start = 4.dp, end = 4.dp),
+            ) {
+                Text(
+                    text = "EDIT • TAP ANY SPELL",
+                    color = WowGold,
+                    fontSize = 8.5.sp,
+                    lineHeight = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                )
+            }
         }
 
         // Subtle 1-tap tuck handle to clear the right arc for Bags/Vendors anytime
@@ -1709,6 +1780,7 @@ private fun CircularSpellMedallion(
         else -> uiScale >= 0.80f
     }
 
+    // Outer unclipped medallion wrapper so the keybind rim pill straddles the bezel without covering icon art!
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -1716,82 +1788,150 @@ private fun CircularSpellMedallion(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    if (isPressed) {
-                        listOf(slot.school.accentColor.copy(alpha = 0.75f), slot.school.topColor)
-                    } else if (isHero) {
-                        listOf(slot.school.topColor.copy(alpha = 0.96f), Color(0xFF0A0F1A))
-                    } else {
-                        listOf(slot.school.topColor.copy(alpha = 0.92f), slot.school.bottomColor.copy(alpha = 0.95f))
-                    },
-                ),
-            )
-            .border(BorderStroke(borderWidth, borderBrush), CircleShape)
             .then(touchModifier),
         contentAlignment = Alignment.Center,
     ) {
-        // Glossy upper dome jewel sheen
+        // Inner circular jewel frame containing 100% unobstructed custom vector spell artwork
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.46f)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = if (isHero) 0.22f else 0.14f), Color.Transparent),
-                    ),
-                ),
-        )
-
-        val glyphPadding = when (tier) {
-            0 -> (14f * uiScale).coerceIn(9f, 18f).dp
-            1 -> (9.5f * uiScale).coerceIn(6f, 13f).dp
-            else -> (8.5f * uiScale).coerceIn(5.5f, 11.5f).dp
-        }
-        SpellGlyphIcon(
-            glyph = slot.glyph,
-            accent = slot.school.accentColor,
-            modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    start = glyphPadding,
-                    end = glyphPadding,
-                    top = if (showKeybind) glyphPadding else (glyphPadding * 0.85f),
-                    bottom = if (shouldShowLabel) (glyphPadding * 1.15f) else glyphPadding,
-                ),
-        )
-
-        if (cooldownSweep.value > 0.01f && !isEditMode) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawArc(
-                    color = Color.Black.copy(alpha = 0.50f),
-                    startAngle = -90f,
-                    sweepAngle = 360f * cooldownSweep.value,
-                    useCenter = true,
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        if (isPressed) {
+                            listOf(slot.school.accentColor.copy(alpha = 0.78f), slot.school.topColor)
+                        } else if (isHero) {
+                            listOf(slot.school.topColor.copy(alpha = 0.98f), Color(0xFF0A0F1A))
+                        } else {
+                            listOf(slot.school.topColor.copy(alpha = 0.95f), slot.school.bottomColor.copy(alpha = 0.96f))
+                        },
+                    ),
                 )
-            }
-        }
-
-        if (showKeybind) {
+                .border(BorderStroke(borderWidth, borderBrush), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Glossy upper dome jewel sheen
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (isHero) 4.dp else 2.dp)
-                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(5.dp))
-                    .padding(horizontal = if (isHero) 4.5.dp else 3.dp, vertical = 0.5.dp),
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.42f)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = if (isHero) 0.22f else 0.14f), Color.Transparent),
+                        ),
+                    ),
+            )
+
+            val sidePad = when (tier) {
+                0 -> (9.5f * uiScale).coerceIn(6f, 13f).dp
+                1 -> (6.2f * uiScale).coerceIn(4f, 8.5f).dp
+                else -> (5.2f * uiScale).coerceIn(3.5f, 7.5f).dp
+            }
+            val topPad = when (tier) {
+                0 -> (7.5f * uiScale).coerceIn(5f, 11f).dp
+                1 -> (5f * uiScale).coerceIn(3.5f, 7f).dp
+                else -> (4.2f * uiScale).coerceIn(3f, 6f).dp
+            }
+            val bottomPad = if (shouldShowLabel) {
+                when (tier) {
+                    0 -> (16.5f * uiScale).coerceIn(12f, 21f).dp
+                    1 -> (12f * uiScale).coerceIn(8.5f, 15f).dp
+                    else -> (10.5f * uiScale).coerceIn(7.5f, 13.5f).dp
+                }
+            } else {
+                topPad
+            }
+            SpellGlyphIcon(
+                glyph = slot.glyph,
+                accent = slot.school.accentColor,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = sidePad,
+                        end = sidePad,
+                        top = topPad,
+                        bottom = bottomPad,
+                    ),
+            )
+
+            if (cooldownSweep.value > 0.01f && !isEditMode) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawArc(
+                        color = Color.Black.copy(alpha = 0.50f),
+                        startAngle = -90f,
+                        sweepAngle = 360f * cooldownSweep.value,
+                        useCenter = true,
+                    )
+                }
+            }
+
+            if (shouldShowLabel) {
+                val labelSp = (when (tier) {
+                    0 -> 9.0f
+                    1 -> 6.8f
+                    else -> 6.2f
+                } * uiScale).coerceIn(5.6f, 10.2f)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f)),
+                            ),
+                        )
+                        .padding(
+                            start = if (isHero) 5.dp else 2.dp,
+                            end = if (isHero) 5.dp else 2.dp,
+                            top = 1.dp,
+                            bottom = if (isHero) 4.dp else 2.5.dp,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = slot.label,
+                        color = Color(0xFFF8FAFC),
+                        fontSize = labelSp.sp,
+                        lineHeight = (labelSp + 1.2f).sp,
+                        letterSpacing = (-0.25).sp,
+                        fontWeight = if (isHero) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                    )
+                }
+            }
+        }
+
+        // Sleek gold-rimmed keybind badge perched cleanly on the 10:30 o'clock rim (ZERO icon overlap!)
+        if (showKeybind) {
+            val badgeSp = (when (tier) {
+                0 -> 8.2f
+                1 -> 6.8f
+                else -> 6.2f
+            } * uiScale).coerceIn(5.6f, 9.5f)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = if (isHero) 2.dp else (-1).dp, y = if (isHero) 1.dp else (-1).dp)
+                    .background(Color(0xEE080D17), RoundedCornerShape(6.dp))
+                    .border(
+                        width = 0.9.dp,
+                        color = if (isHero) WowGold else DeckBorderGold.copy(alpha = 0.8f),
+                        shape = RoundedCornerShape(6.dp),
+                    )
+                    .padding(horizontal = if (isHero) 4.5.dp else 3.2.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = slot.keybindBadge,
                     color = Color(0xFFFDE68A),
-                    fontSize = (when (tier) {
-                        0 -> 8.5f
-                        1 -> 7.2f
-                        else -> 6.5f
-                    } * uiScale).coerceIn(6f, 10f).sp,
+                    fontSize = badgeSp.sp,
+                    lineHeight = (badgeSp + 1f).sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 )
             }
         }
@@ -1800,42 +1940,12 @@ private fun CircularSpellMedallion(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(if (isHero) 7.dp else 3.dp)
-                    .background(WowBronze.copy(alpha = 0.95f), CircleShape)
-                    .padding(2.5.dp),
+                    .offset(x = 1.dp, y = (-1).dp)
+                    .background(WowBronze, CircleShape)
+                    .border(1.dp, WowGold, CircleShape)
+                    .padding(3.dp),
             ) {
-                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(8.dp))
-            }
-        }
-
-        if (shouldShowLabel) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)),
-                        ),
-                    )
-                    .padding(
-                        horizontal = if (isHero) 6.dp else 3.dp,
-                        vertical = if (isHero) 4.dp else 2.dp,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = slot.label,
-                    color = Color(0xFFF8FAFC),
-                    fontSize = (when (tier) {
-                        0 -> 9.2f
-                        1 -> 7.4f
-                        else -> 6.6f
-                    } * uiScale).coerceIn(6f, 10.5f).sp,
-                    fontWeight = if (isHero) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(8.5.dp))
             }
         }
     }
@@ -2487,229 +2597,723 @@ private fun ActionMiniButton(
 
 @Composable
 fun TouchClassPickerDialog(
-    selected: WowClassPreset,
-    onSelect: (WowClassPreset) -> Unit,
+    selectedClass: WowClassPreset,
+    selectedSpec: WowSpecPreset = selectedClass.defaultSpec,
+    onSelect: (WowClassPreset, WowSpecPreset) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    var activeClass by remember(selectedClass) { mutableStateOf(selectedClass) }
+    var activeSpec by remember(selectedClass, selectedSpec) {
+        mutableStateOf(if (selectedSpec.wowClass == selectedClass) selectedSpec else selectedClass.defaultSpec)
+    }
+    val specsForClass = remember(activeClass) { WowSpecPreset.forClass(activeClass) }
+
+    Dialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF131D2E),
-        shape = RoundedCornerShape(16.dp),
-        title = {
-            Text("CHOOSE SPELL DECK CLASS", color = WowGold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        },
-        text = {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.heightIn(max = 340.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 520.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val isWide = maxWidth >= 540.dp
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xF50C1322),
+                border = BorderStroke(1.4.dp, GoldBevelBorderBrush),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = if (isWide) 390.dp else 520.dp),
             ) {
-                items(WowClassPreset.entries) { preset ->
-                    val isSelected = preset == selected
-                    Surface(
-                        onClick = { onSelect(preset) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) preset.classColor.copy(alpha = 0.25f) else Color(0xFF0E1624),
-                        border = BorderStroke(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) preset.classColor else DeckBorderSubtle,
-                        ),
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // Compact Header Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            SpellGlyphIcon(preset.emblem, preset.classColor, Modifier.size(30.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = preset.displayName,
-                                color = preset.classColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
+                                text = "WOW FOREVER CLASS & SPEC",
+                                color = WowGold,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                lineHeight = 16.sp,
+                                letterSpacing = 0.7.sp,
                             )
+                            Text(
+                                text = "Loads authentic WoW Forever rotation icons onto Bar 1 & Bar 2",
+                                color = WowMuted,
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = onDismiss,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            ) { Text("CANCEL", color = WowMuted, fontSize = 11.sp) }
+                            Button(
+                                onClick = { onSelect(activeClass, activeSpec) },
+                                colors = ButtonDefaults.buttonColors(containerColor = WowBronze, contentColor = Color.White),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = "USE ${activeSpec.fullTitle.uppercase()}",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = DeckBorderSubtle)
+
+                    val classGridNode: @Composable (Modifier) -> Unit = { mod ->
+                        val cols = if (isWide) 2 else 5
+                        val classRows = remember(cols) { WowClassPreset.entries.chunked(cols) }
+                        Column(
+                            modifier = mod.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            classRows.forEach { rowPresets ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    rowPresets.forEach { preset ->
+                                        val isChosen = preset == activeClass
+                                        Surface(
+                                            onClick = {
+                                                activeClass = preset
+                                                if (activeSpec.wowClass != preset) {
+                                                    activeSpec = preset.defaultSpec
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isChosen) preset.classColor.copy(alpha = 0.24f) else Color(0xFF090F1B),
+                                            border = BorderStroke(
+                                                width = if (isChosen) 1.6.dp else 1.dp,
+                                                color = if (isChosen) preset.classColor else DeckBorderSubtle,
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            if (isWide) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    SpellGlyphIcon(preset.emblem, preset.classColor, Modifier.size(20.dp))
+                                                    Text(
+                                                        text = if (preset == WowClassPreset.ACTION_BAR) "Bar 1-=" else preset.displayName,
+                                                        color = if (isChosen) Color.White else preset.classColor,
+                                                        fontSize = 10.5.sp,
+                                                        lineHeight = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            } else {
+                                                Column(
+                                                    modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                                ) {
+                                                    SpellGlyphIcon(preset.emblem, preset.classColor, Modifier.size(21.dp))
+                                                    Text(
+                                                        text = if (preset == WowClassPreset.ACTION_BAR) "1-=" else preset.displayName,
+                                                        color = if (isChosen) Color.White else preset.classColor,
+                                                        fontSize = 8.5.sp,
+                                                        lineHeight = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val specCardsNode: @Composable (Modifier) -> Unit = { mod ->
+                        Column(
+                            modifier = mod.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Text(
+                                text = "${activeClass.displayName.uppercase()} SPECIALIZATIONS (${specsForClass.size})",
+                                color = activeClass.classColor,
+                                fontSize = 9.8.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.6.sp,
+                            )
+                            specsForClass.forEach { spec ->
+                                val isSpecSelected = spec == activeSpec
+                                val previewSpells = remember(spec) { WowForeverSpellCatalog.mainBarForSpec(spec).take(6) }
+                                val roleColor = when (spec.roleTag) {
+                                    "TANK" -> Color(0xFF60A5FA)
+                                    "HEAL" -> Color(0xFF34D399)
+                                    "DPS" -> Color(0xFFF87171)
+                                    else -> WowGold
+                                }
+                                Surface(
+                                    onClick = {
+                                        if (isSpecSelected) {
+                                            onSelect(activeClass, spec)
+                                        } else {
+                                            activeSpec = spec
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSpecSelected) activeClass.classColor.copy(alpha = 0.16f) else Color(0xFF090F1B),
+                                    border = BorderStroke(
+                                        width = if (isSpecSelected) 1.6.dp else 1.dp,
+                                        color = if (isSpecSelected) activeClass.classColor else DeckBorderSubtle,
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(30.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        Brush.radialGradient(
+                                                            listOf(activeClass.classColor.copy(alpha = 0.35f), Color(0xFF070B13)),
+                                                        ),
+                                                    )
+                                                    .border(1.2.dp, activeClass.classColor.copy(alpha = 0.85f), CircleShape)
+                                                    .padding(4.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                SpellGlyphIcon(spec.emblem, activeClass.classColor, Modifier.fillMaxSize())
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                ) {
+                                                    Text(
+                                                        text = spec.specName,
+                                                        color = Color.White,
+                                                        fontSize = 12.sp,
+                                                        lineHeight = 14.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        maxLines = 1,
+                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(4.dp),
+                                                        color = roleColor.copy(alpha = 0.22f),
+                                                        border = BorderStroke(0.8.dp, roleColor.copy(alpha = 0.7f)),
+                                                    ) {
+                                                        Text(
+                                                            text = spec.roleTag,
+                                                            color = roleColor,
+                                                            fontSize = 7.8.sp,
+                                                            lineHeight = 9.sp,
+                                                            fontWeight = FontWeight.Black,
+                                                            modifier = Modifier.padding(horizontal = 4.5.dp, vertical = 1.dp),
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = spec.rotationSummary,
+                                                    color = Color(0xFFB6C6DC),
+                                                    fontSize = 9.sp,
+                                                    lineHeight = 11.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            if (isSpecSelected) {
+                                                Surface(
+                                                    onClick = { onSelect(activeClass, spec) },
+                                                    shape = RoundedCornerShape(7.dp),
+                                                    color = WowBronze,
+                                                    border = BorderStroke(1.dp, WowGold),
+                                                ) {
+                                                    Text(
+                                                        text = "LOAD",
+                                                        color = Color.White,
+                                                        fontSize = 9.sp,
+                                                        lineHeight = 11.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        // 6-icon visual Bar 1 rotation preview
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            previewSpells.forEachIndexed { idx, previewSlot ->
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(31.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                Brush.radialGradient(
+                                                                    listOf(previewSlot.school.topColor, previewSlot.school.bottomColor),
+                                                                ),
+                                                            )
+                                                            .border(
+                                                                width = if (idx == 0) 1.5.dp else 1.dp,
+                                                                color = if (idx == 0) WowGold else previewSlot.school.accentColor.copy(alpha = 0.72f),
+                                                                shape = CircleShape,
+                                                            )
+                                                            .padding(4.dp),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        SpellGlyphIcon(previewSlot.glyph, previewSlot.school.accentColor, Modifier.fillMaxSize())
+                                                    }
+                                                    Text(
+                                                        text = previewSlot.label,
+                                                        color = if (idx == 0) WowGold else Color(0xFFCBD5E1),
+                                                        fontSize = 7.5.sp,
+                                                        lineHeight = 9.sp,
+                                                        fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        textAlign = TextAlign.Center,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (isWide) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            classGridNode(Modifier.weight(0.36f))
+                            specCardsNode(Modifier.weight(0.64f))
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            classGridNode(Modifier.fillMaxWidth())
+                            HorizontalDivider(color = DeckBorderSubtle)
+                            specCardsNode(Modifier.fillMaxWidth().weight(1f, fill = false))
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("CLOSE", color = WowGold) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
 fun TouchSpellEditorDialog(
     slot: SpellSlot,
-    wowClass: WowClassPreset,
+    spec: WowSpecPreset,
     onSave: (SpellSlot) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val wowClass = spec.wowClass
     var label by remember(slot) { mutableStateOf(slot.label) }
     var selectedKey by remember(slot) { mutableStateOf(slot.key) }
     var selectedModifier by remember(slot) { mutableStateOf(slot.modifier) }
     var selectedGlyph by remember(slot) { mutableStateOf(slot.glyph) }
     var selectedSchool by remember(slot) { mutableStateOf(slot.school) }
     var selectedCooldown by remember(slot) { mutableFloatStateOf(slot.cooldownSeconds) }
-    val classTemplates = remember(wowClass) { TouchSpellPresets.classAbilityCatalog(wowClass) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showAllClasses by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    val classTemplates = remember(spec) { TouchSpellPresets.specAbilityCatalog(spec) }
+    val allClassTemplates = remember {
+        WowClassPreset.entries
+            .filter { it != WowClassPreset.ACTION_BAR }
+            .flatMap { TouchSpellPresets.classAbilityCatalog(it) }
+            .distinctBy { it.label.lowercase() }
+    }
+    val filteredTemplates = remember(searchQuery, showAllClasses, classTemplates, allClassTemplates) {
+        val base = if (showAllClasses) allClassTemplates else classTemplates
+        val q = searchQuery.trim()
+        if (q.isEmpty()) base
+        else base.filter {
+            it.label.contains(q, ignoreCase = true) ||
+                it.glyph.displayName.contains(q, ignoreCase = true)
+        }
+    }
+    val filteredGlyphs = remember(searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) SpellGlyph.entries
+        else SpellGlyph.entries.filter {
+            it.displayName.contains(q, ignoreCase = true) || it.name.contains(q, ignoreCase = true)
+        }
+    }
+
+    Dialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF131D2E),
-        shape = RoundedCornerShape(16.dp),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Brush.verticalGradient(listOf(selectedSchool.topColor, selectedSchool.bottomColor)))
-                        .border(1.dp, WowGold, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SpellGlyphIcon(selectedGlyph, selectedSchool.accentColor, Modifier.size(28.dp))
-                }
-                Column {
-                    Text("CUSTOMIZE SPELL ICON", color = WowGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text("Sends key: ${selectedModifier.badge}${selectedKey.badge} to WoW", color = WowMuted, fontSize = 11.sp)
-                }
-            }
-        },
-        text = {
-            Column(
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 560.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val isWide = maxWidth >= 560.dp
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xF50C1322),
+                border = BorderStroke(1.4.dp, GoldBevelBorderBrush),
                 modifier = Modifier
-                    .heightIn(max = 400.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .fillMaxWidth()
+                    .heightIn(max = if (isWide) 390.dp else 560.dp),
             ) {
-                Text(
-                    text = "QUICK PICK ${wowClass.displayName.uppercase()} ABILITY (1-TAP)",
-                    color = WowGold,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    classTemplates.forEach { tpl ->
-                        val active = label.equals(tpl.label, ignoreCase = true)
-                        Surface(
-                            onClick = {
-                                label = tpl.label
-                                selectedGlyph = tpl.glyph
-                                selectedSchool = tpl.school
-                                selectedCooldown = tpl.cooldownSeconds
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (active) tpl.school.topColor else Color(0xFF0E1624),
-                            border = BorderStroke(1.dp, if (active) WowGold else tpl.school.accentColor.copy(alpha = 0.45f)),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                SpellGlyphIcon(tpl.glyph, tpl.school.accentColor, Modifier.size(16.dp))
-                                Text(tpl.label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-
-                Text("WOW KEYBIND (MATCHES YOUR IN-GAME ACTION BAR)", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    SpellKey.entries.forEach { key ->
-                        DeckChip(key.badge, selectedKey == key, Color(0xFF60A5FA)) { selectedKey = key }
-                    }
-                }
-
-                Text("MODIFIER", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SpellModifier.entries.forEach { mod ->
-                        DeckChip(if (mod == SpellModifier.NONE) "None" else mod.name, selectedModifier == mod, WowGold) {
-                            selectedModifier = mod
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { if (it.length <= 16) label = it },
-                    label = { Text("Custom Spell Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Text("SPELL SCHOOL COLOR", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    SpellSchoolColor.entries.forEach { school ->
-                        val active = selectedSchool == school
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(school.accentColor, school.topColor)))
-                                .border(if (active) 2.5.dp else 1.dp, if (active) Color.White else DeckBorderSubtle, CircleShape)
-                                .clickable { selectedSchool = school },
-                        )
-                    }
-                }
-
-                Text("ICON EMBLEM", color = WowGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    SpellGlyph.entries.forEach { glyph ->
-                        val active = selectedGlyph == glyph
+                    // Header with live jewel icon preview + Save / Cancel
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) selectedSchool.topColor else Color(0xFF0C121D))
-                                .border(1.dp, if (active) WowGold else DeckBorderSubtle, RoundedCornerShape(8.dp))
-                                .clickable { selectedGlyph = glyph }
-                                .padding(4.dp),
+                                .clip(CircleShape)
+                                .background(Brush.radialGradient(listOf(selectedSchool.topColor, selectedSchool.bottomColor)))
+                                .border(1.8.dp, WowGold, CircleShape)
+                                .padding(5.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            SpellGlyphIcon(glyph, selectedSchool.accentColor, Modifier.fillMaxSize())
+                            SpellGlyphIcon(selectedGlyph, selectedSchool.accentColor, Modifier.fillMaxSize())
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "CUSTOMIZE SPELL SLOT",
+                                color = WowGold,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                lineHeight = 16.sp,
+                            )
+                            Text(
+                                text = "${spec.fullTitle} • Sends ${selectedModifier.badge}${selectedKey.badge} to WoW",
+                                color = WowMuted,
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                            )
+                        }
+                        TextButton(
+                            onClick = onDismiss,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) { Text("CANCEL", color = WowMuted, fontSize = 11.sp) }
+                        Button(
+                            onClick = {
+                                onSave(
+                                    slot.copy(
+                                        label = label.trim().ifEmpty { slot.label },
+                                        key = selectedKey,
+                                        modifier = selectedModifier,
+                                        glyph = selectedGlyph,
+                                        school = selectedSchool,
+                                        cooldownSeconds = selectedCooldown,
+                                    ),
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = WowBronze, contentColor = Color.White),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text("SAVE SPELL", fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                        }
+                    }
+
+                    HorizontalDivider(color = DeckBorderSubtle)
+
+                    val spellbookPane: @Composable (Modifier) -> Unit = { mod ->
+                        Column(
+                            modifier = mod,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Search WoW Forever spells or icons...", fontSize = 11.sp) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = WowGold, modifier = Modifier.size(17.dp)) },
+                                trailingIcon = if (searchQuery.isNotEmpty()) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear",
+                                            tint = WowMuted,
+                                            modifier = Modifier.size(16.dp).clickable { searchQuery = "" },
+                                        )
+                                    }
+                                } else null,
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                DeckChip("${wowClass.displayName.uppercase()} (${classTemplates.size})", !showAllClasses, WowGold) {
+                                    showAllClasses = false
+                                }
+                                DeckChip("ALL WOW FOREVER (${allClassTemplates.size})", showAllClasses, Color(0xFF38BDF8)) {
+                                    showAllClasses = true
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (isWide) 195.dp else 150.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF070C15))
+                                    .border(1.dp, DeckBorderSubtle, RoundedCornerShape(10.dp))
+                                    .padding(6.dp),
+                            ) {
+                                if (filteredTemplates.isEmpty()) {
+                                    Text(
+                                        text = "No matching spells — tap ALL WOW FOREVER or type a custom name",
+                                        color = WowMuted,
+                                        fontSize = 10.sp,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.align(Alignment.Center).padding(8.dp),
+                                    )
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(2),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                        modifier = Modifier.fillMaxSize(),
+                                    ) {
+                                        items(filteredTemplates, key = { "${it.label}_${it.glyph.name}" }) { tpl ->
+                                            val active = label.equals(tpl.label, ignoreCase = true) && selectedGlyph == tpl.glyph
+                                            Surface(
+                                                onClick = {
+                                                    label = tpl.label
+                                                    selectedGlyph = tpl.glyph
+                                                    selectedSchool = tpl.school
+                                                    selectedCooldown = tpl.cooldownSeconds
+                                                },
+                                                shape = RoundedCornerShape(9.dp),
+                                                color = if (active) tpl.school.topColor else Color(0xFF101929),
+                                                border = BorderStroke(
+                                                    width = if (active) 1.5.dp else 1.dp,
+                                                    color = if (active) WowGold else tpl.school.accentColor.copy(alpha = 0.42f),
+                                                ),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.5.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(25.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                Brush.radialGradient(
+                                                                    listOf(tpl.school.topColor, tpl.school.bottomColor),
+                                                                ),
+                                                            )
+                                                            .border(0.9.dp, tpl.school.accentColor.copy(alpha = 0.7f), CircleShape)
+                                                            .padding(3.dp),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        SpellGlyphIcon(tpl.glyph, tpl.school.accentColor, Modifier.fillMaxSize())
+                                                    }
+                                                    Text(
+                                                        text = tpl.label,
+                                                        color = Color.White,
+                                                        fontSize = 9.8.sp,
+                                                        lineHeight = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val detailsPane: @Composable (Modifier) -> Unit = { mod ->
+                        Column(
+                            modifier = mod.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Text("WOW KEYBIND", color = WowGold, fontSize = 9.5.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                SpellKey.entries.forEach { key ->
+                                    DeckChip(key.badge, selectedKey == key, Color(0xFF60A5FA)) { selectedKey = key }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SpellModifier.entries.forEach { modItem ->
+                                    DeckChip(
+                                        if (modItem == SpellModifier.NONE) "No Mod" else modItem.name,
+                                        selectedModifier == modItem,
+                                        WowGold,
+                                    ) {
+                                        selectedModifier = modItem
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = label,
+                                onValueChange = { if (it.length <= 16) label = it },
+                                label = { Text("Custom Spell Name", fontSize = 11.sp) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SpellSchoolColor.entries.forEach { school ->
+                                    val active = selectedSchool == school
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(Brush.verticalGradient(listOf(school.accentColor, school.topColor)))
+                                            .border(if (active) 2.2.dp else 1.dp, if (active) Color.White else DeckBorderSubtle, CircleShape)
+                                            .clickable { selectedSchool = school },
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "CUSTOM ICONS (${filteredGlyphs.size} • ${selectedGlyph.displayName})",
+                                color = WowGold,
+                                fontSize = 9.5.sp,
+                                lineHeight = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(104.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF070C15))
+                                    .border(1.dp, DeckBorderSubtle, RoundedCornerShape(10.dp))
+                                    .padding(5.dp),
+                            ) {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(if (isWide) 6 else 5),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    items(filteredGlyphs, key = { it.name }) { glyph ->
+                                        val active = selectedGlyph == glyph
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (active) {
+                                                            Brush.radialGradient(listOf(selectedSchool.topColor, selectedSchool.bottomColor))
+                                                        } else {
+                                                            Brush.radialGradient(listOf(Color(0xFF152033), Color(0xFF0A0F19)))
+                                                        },
+                                                    )
+                                                    .border(
+                                                        width = if (active) 1.6.dp else 1.dp,
+                                                        color = if (active) WowGold else DeckBorderSubtle,
+                                                        shape = CircleShape,
+                                                    )
+                                                    .clickable { selectedGlyph = glyph }
+                                                    .padding(5.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                SpellGlyphIcon(glyph, selectedSchool.accentColor, Modifier.fillMaxSize())
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (isWide) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            spellbookPane(Modifier.weight(0.50f))
+                            detailsPane(Modifier.weight(0.50f))
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            spellbookPane(Modifier.fillMaxWidth())
+                            detailsPane(Modifier.fillMaxWidth())
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSave(
-                        slot.copy(
-                            label = label.trim().ifEmpty { slot.label },
-                            key = selectedKey,
-                            modifier = selectedModifier,
-                            glyph = selectedGlyph,
-                            school = selectedSchool,
-                            cooldownSeconds = selectedCooldown,
-                        ),
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = WowBronze, contentColor = Color.White),
-            ) {
-                Text("SAVE SPELL", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("CANCEL", color = WowMuted) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -2780,11 +3384,18 @@ fun TouchDeckSettingsDialog(
                 }
 
                 SettingsSliderRow(
-                    label = "Spell Deck Size",
+                    label = "Spell Deck / Arc Size",
                     valueText = "${(config.overlaySpellScale * 100).roundToInt()}%",
                     value = config.overlaySpellScale,
                     range = 0.60f..1.25f,
                 ) { onConfigChange(config.copy(overlaySpellScale = it)) }
+
+                SettingsSliderRow(
+                    label = "Camera Pad Size (Independent)",
+                    valueText = "${(config.overlayCamScale * 100).roundToInt()}%",
+                    value = config.overlayCamScale,
+                    range = 0.55f..1.35f,
+                ) { onConfigChange(config.copy(overlayCamScale = it)) }
 
                 SettingsSliderRow(
                     label = "Move Stick Size",
@@ -2928,7 +3539,7 @@ fun TouchDeckSettingsDialog(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = WowGold, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Reset ${config.selectedClass.displayName} Spells to Default", color = WowGold, fontSize = 11.sp)
+                    Text("Reset ${config.resolvedSpec.fullTitle} Spells to Default", color = WowGold, fontSize = 11.sp)
                 }
             }
         },

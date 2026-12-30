@@ -62,6 +62,7 @@ import app.gamenative.ui.screen.wow.touch.TouchDeckPreviewOverlay
 import app.gamenative.ui.screen.wow.touch.TouchDeckStore
 import app.gamenative.ui.screen.wow.touch.TouchLayoutMode
 import app.gamenative.ui.screen.wow.touch.WowClassPreset
+import app.gamenative.ui.screen.wow.touch.WowSpecPreset
 import app.gamenative.ui.screen.wow.touch.fitUniversalScreenSize
 import app.gamenative.ui.theme.WowBackgroundGradient
 import app.gamenative.ui.theme.WowBronze
@@ -568,9 +569,23 @@ fun WoWForeverScreen(
                                 optionLabel = { it.displayName },
                                 enabled = !isLaunching,
                             ) { preset ->
-                                val updated = touchDeckConfig.copy(selectedClass = preset)
+                                val updated = touchDeckConfig.withClassAndSpec(preset)
                                 touchDeckConfig = updated
                                 TouchDeckStore.save(context, updated)
+                            }
+                            if (touchDeckConfig.selectedClass != WowClassPreset.ACTION_BAR) {
+                                OptionMenu(
+                                    text = "Spec: ${touchDeckConfig.resolvedSpec.specName}",
+                                    icon = Icons.Default.Tune,
+                                    options = WowSpecPreset.forClass(touchDeckConfig.selectedClass),
+                                    selected = touchDeckConfig.resolvedSpec,
+                                    optionLabel = { "${it.specName} (${it.roleTag})" },
+                                    enabled = !isLaunching,
+                                ) { spec ->
+                                    val updated = touchDeckConfig.withClassAndSpec(touchDeckConfig.selectedClass, spec)
+                                    touchDeckConfig = updated
+                                    TouchDeckStore.save(context, updated)
+                                }
                             }
                         }
                         val currentFishingOption = when {
