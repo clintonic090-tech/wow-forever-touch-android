@@ -94,6 +94,10 @@ enum class SpellGlyph(val displayName: String) {
     TAUNT("Taunt"),
     SHIELD_WALL("Shield Wall"),
     BERSERKER_RAGE("Berserker Rage"),
+    SLAM("Slam"),
+    BLOODRAGE("Bloodrage"),
+    DEATH_WISH("Death Wish"),
+    CONCUSSION_BLOW("Concussion Blow"),
 
     // Mage Unique WoW Forever Icons
     ARCANE_BLAST("Arcane Blast"),
@@ -125,7 +129,9 @@ enum class SpellGlyph(val displayName: String) {
     HOLY_SHOCK("Holy Shock"),
     EXORCISM("Exorcism"),
     SEAL_OF_COMMAND("Seal of Command"),
+    SEAL_OF_RIGHTEOUSNESS("Seal of Righteousness"),
     SEAL_OF_FURY("Seal of Fury"),
+    RIGHTEOUS_FURY("Righteous Fury"),
     FLASH_OF_LIGHT("Flash of Light"),
     LIGHTS_VIGIL("Light's Vigil"),
     DIVINE_SHIELD("Divine Shield"),
@@ -143,6 +149,8 @@ enum class SpellGlyph(val displayName: String) {
     WYVERN_STING("Wyvern Sting"),
     BESTIAL_WRATH("Bestial Wrath"),
     KILL_COMMAND("Kill Command"),
+    INTIMIDATION("Intimidation"),
+    TRUESHOT_AURA("Trueshot Aura"),
     RAPID_FIRE("Rapid Fire"),
     HUNTERS_MARK("Hunter's Mark"),
     RAPTOR_STRIKE("Raptor Strike"),
@@ -168,6 +176,9 @@ enum class SpellGlyph(val displayName: String) {
     SW_PAIN("SW: Pain"),
     SW_DEATH("SW: Death"),
     VAMPIRIC_TOUCH("Vampiric Touch"),
+    DEVOURING_PLAGUE("Devouring Plague"),
+    VAMPIRIC_EMBRACE("Vampiric Embrace"),
+    HOLY_FIRE("Holy Fire"),
     PSYCHIC_SCREAM("Psychic Scream"),
     FADE("Fade"),
 
@@ -189,6 +200,11 @@ enum class SpellGlyph(val displayName: String) {
     TOTEM_EARTH("Earth Totem"),
     GHOST_WOLF("Ghost Wolf"),
     LIGHTNING_SHIELD("Lightning Shield"),
+    RAGE_OF_FARSEER("Rage of the Farseer"),
+    WATER_SHIELD("Water Shield"),
+    CALL_OF_ELEMENTS("Call of the Elements"),
+    FIRE_NOVA("Fire Nova"),
+    ELEMENTAL_MASTERY("Elemental Mastery"),
 
     // Warlock Unique WoW Forever Icons
     WRACK("Wrack"),
@@ -208,6 +224,9 @@ enum class SpellGlyph(val displayName: String) {
     DEMONIC_SACRIFICE("Demonic Sacrifice"),
     SOUL_LINK("Soul Link"),
     HELLFIRE("Hellfire"),
+    SOUL_FIRE("Soul Fire"),
+    RAIN_OF_FIRE("Rain of Fire"),
+    BANE_OF_HAVOC("Bane of Havoc"),
 
     // Druid Unique WoW Forever Icons
     WRATH("Wrath"),
@@ -232,6 +251,12 @@ enum class SpellGlyph(val displayName: String) {
     ENTANGLING_ROOTS("Entangling Roots"),
     CAT_FORM("Cat Form"),
     BEAR_FORM("Bear Form"),
+    RAKE("Rake"),
+    FEROCIOUS_BITE("Ferocious Bite"),
+    SHIFTING_POWER("Shifting Power"),
+    SWIPE("Swipe"),
+    FAERIE_FIRE("Faerie Fire"),
+    TRANQUILITY("Tranquility"),
 }
 
 @Serializable
@@ -369,50 +394,50 @@ enum class WowSpecPreset(
     GENERIC_BAR(WowClassPreset.ACTION_BAR, "Bar 1-=", "ALL", SpellGlyph.STAR, "Generic 1-= action bar matching any class"),
 
     // Rogue (WoW Forever: Combat, Assassination, Subtlety)
-    ROGUE_COMBAT(WowClassPreset.ROGUE, "Combat", "DPS", SpellGlyph.SINISTER_STRIKE, "Sinister Strike -> Slice & Dice -> Eviscerate, Blade Flurry + Adrenaline Rush"),
-    ROGUE_ASSASSINATION(WowClassPreset.ROGUE, "Assassination", "DPS", SpellGlyph.MUTILATE, "Death Mark -> Mutilate -> Slice & Dice -> Envenom / Rupture + Shank"),
-    ROGUE_SUBTLETY(WowClassPreset.ROGUE, "Subtlety", "DPS", SpellGlyph.HEMORRHAGE, "Ambush -> Slice & Dice -> Rupture -> Ghostly Strike -> Hemorrhage"),
+    ROGUE_COMBAT(WowClassPreset.ROGUE, "Combat", "DPS", SpellGlyph.SINISTER_STRIKE, "Sinister Strike -> Slice & Dice -> Shank -> Eviscerate, Blade Flurry + Adrenaline"),
+    ROGUE_ASSASSINATION(WowClassPreset.ROGUE, "Assassination", "DPS", SpellGlyph.MUTILATE, "Mutilate -> Slice & Dice -> Shank (Venom) -> Eviscerate / Rupture + Cold Blood"),
+    ROGUE_SUBTLETY(WowClassPreset.ROGUE, "Subtlety", "DPS", SpellGlyph.DEATH_MARK, "Ambush -> Hemorrhage -> Death Mark -> Rupture -> Slice & Dice + Shank"),
 
     // Warrior (WoW Forever: Arms, Fury, Protection)
-    WARRIOR_ARMS(WowClassPreset.WARRIOR, "Arms", "DPS", SpellGlyph.MORTAL_STRIKE, "Mortal Strike -> Overpower -> Victory Rush -> Whirlwind -> Execute"),
-    WARRIOR_FURY(WowClassPreset.WARRIOR, "Fury", "DPS", SpellGlyph.BLOODTHIRST, "Bloodthirst -> Whirlwind -> Heroic Strike dump -> Victory Rush / Execute"),
-    WARRIOR_PROTECTION(WowClassPreset.WARRIOR, "Protection", "TANK", SpellGlyph.SHIELD_SLAM, "Shield Slam -> Revenge -> Shield Block -> Sunder Armor + Thunder Clap"),
+    WARRIOR_ARMS(WowClassPreset.WARRIOR, "Arms", "DPS", SpellGlyph.MORTAL_STRIKE, "Mortal Strike -> Overpower -> Slam -> Victory Rush -> Sweeping + Execute"),
+    WARRIOR_FURY(WowClassPreset.WARRIOR, "Fury", "DPS", SpellGlyph.BLOODTHIRST, "Bloodthirst -> Whirlwind -> Death Wish -> Heroic Strike dump + Execute"),
+    WARRIOR_PROTECTION(WowClassPreset.WARRIOR, "Protection", "TANK", SpellGlyph.SHIELD_SLAM, "Shield Slam -> Revenge -> Shield Block -> Sunder Armor -> Concussion Blow"),
 
     // Mage (WoW Forever: Frost, Fire, Arcane)
     MAGE_FROST(WowClassPreset.MAGE, "Frost", "DPS", SpellGlyph.FROSTBOLT, "Frostbolt -> Shatter Ice Lance / Frostfire Bolt -> Cone of Cold & Blizzard"),
-    MAGE_FIRE(WowClassPreset.MAGE, "Fire", "DPS", SpellGlyph.FIREBALL, "Fireball -> Fire Blast -> Scorch -> Pyroblast + Combustion Ignite"),
-    MAGE_ARCANE(WowClassPreset.MAGE, "Arcane", "DPS", SpellGlyph.ARCANE_BLAST, "Arcane Blast stacks -> Missile Barrage -> Arcane Wrath + Arcane Power"),
+    MAGE_FIRE(WowClassPreset.MAGE, "Fire", "DPS", SpellGlyph.FIREBALL, "Fireball -> Fire Blast -> Scorch -> Frostfire Bolt -> Pyroblast + Combustion"),
+    MAGE_ARCANE(WowClassPreset.MAGE, "Arcane", "DPS", SpellGlyph.ARCANE_BLAST, "Arcane Blast stacks -> Arcane Wrath -> Clearcast Missiles + Arcane Power"),
 
     // Paladin (WoW Forever: Retribution, Protection, Holy)
-    PALADIN_RETRIBUTION(WowClassPreset.PALADIN, "Retribution", "DPS", SpellGlyph.HOLY_STRIKE, "Seal -> Judgement -> Holy Strike -> Unsealed Wrath -> Consecration"),
-    PALADIN_PROTECTION(WowClassPreset.PALADIN, "Protection", "TANK", SpellGlyph.SEAL_OF_FURY, "Consecration -> Holy Strike -> Seal of Fury Judge Taunt -> Holy Shield"),
-    PALADIN_HOLY(WowClassPreset.PALADIN, "Holy", "HEAL", SpellGlyph.HOLY_SHOCK, "Flash of Light -> Holy Light -> Holy Shock -> Light's Vigil + Cleanse"),
+    PALADIN_RETRIBUTION(WowClassPreset.PALADIN, "Retribution", "DPS", SpellGlyph.HOLY_STRIKE, "Holy Strike -> Judgement -> Seal of Command / Righteousness (Unsealed Wrath)"),
+    PALADIN_PROTECTION(WowClassPreset.PALADIN, "Protection", "TANK", SpellGlyph.SEAL_OF_FURY, "Righteous Fury -> Consecration -> Holy Strike -> Seal of Fury Judge + Holy Shield"),
+    PALADIN_HOLY(WowClassPreset.PALADIN, "Holy", "HEAL", SpellGlyph.HOLY_SHOCK, "Flash of Light -> Holy Light -> Light's Vigil -> Holy Shock + Cleanse"),
 
     // Hunter (WoW Forever: Beast Mastery, Marksmanship, Survival)
-    HUNTER_BEAST_MASTERY(WowClassPreset.HUNTER, "Beast Mastery", "DPS", SpellGlyph.SUMMON_HAWK, "Summon Hawk -> Kill Command -> Bestial Wrath -> Multi-Shot + Serpent"),
-    HUNTER_MARKSMANSHIP(WowClassPreset.HUNTER, "Marksmanship", "DPS", SpellGlyph.AIMED_SHOT, "Aimed Shot -> Multi-Shot -> Sniper Shot -> Arcane Shot + Rapid Fire"),
-    HUNTER_SURVIVAL(WowClassPreset.HUNTER, "Survival", "DPS", SpellGlyph.RAPTOR_STRIKE, "Raptor Strike -> Mongoose Bite -> Counterattack -> Explosive Trap"),
+    HUNTER_BEAST_MASTERY(WowClassPreset.HUNTER, "Beast Mastery", "DPS", SpellGlyph.SUMMON_HAWK, "Bestial Wrath -> Summon Hawk -> Aimed Shot -> Multi-Shot + Intimidation"),
+    HUNTER_MARKSMANSHIP(WowClassPreset.HUNTER, "Marksmanship", "DPS", SpellGlyph.SNIPER_SHOT, "Sniper Shot opener -> Aimed Shot -> Multi-Shot -> Serpent Sting + Rapid Fire"),
+    HUNTER_SURVIVAL(WowClassPreset.HUNTER, "Survival", "DPS", SpellGlyph.RAPTOR_STRIKE, "Raptor Strike -> Mongoose Bite -> Counterattack -> Immolation Trap + Wyvern"),
 
     // Priest (WoW Forever: Shadow, Holy, Discipline)
-    PRIEST_SHADOW(WowClassPreset.PRIEST, "Shadow", "DPS", SpellGlyph.MIND_FLAY, "Vampiric Touch -> SW: Pain -> Mind Blast -> Mind Flay -> SW: Death"),
+    PRIEST_SHADOW(WowClassPreset.PRIEST, "Shadow", "DPS", SpellGlyph.MIND_FLAY, "SW: Pain -> Devouring Plague -> Mind Blast -> SW: Death -> Mind Flay + Shadowform"),
     PRIEST_HOLY(WowClassPreset.PRIEST, "Holy", "HEAL", SpellGlyph.PRAYER_OF_MENDING, "Prayer of Mending -> Renew -> Flash Heal (Holy Binding) -> Greater Heal"),
-    PRIEST_DISCIPLINE(WowClassPreset.PRIEST, "Discipline", "HEAL", SpellGlyph.PENANCE, "PW: Shield -> Penance -> Flash Heal -> Power Infusion"),
+    PRIEST_DISCIPLINE(WowClassPreset.PRIEST, "Discipline", "HEAL", SpellGlyph.PENANCE, "PW: Shield -> Penance -> Flash Heal -> Power Infusion + Holy Fire"),
 
     // Shaman (WoW Forever: Enhancement, Elemental, Restoration)
-    SHAMAN_ENHANCEMENT(WowClassPreset.SHAMAN, "Enhancement", "DPS", SpellGlyph.STORMSTRIKE, "Stormstrike -> Earth Shock -> Lava Lash -> Windfury + Maelstrom"),
-    SHAMAN_ELEMENTAL(WowClassPreset.SHAMAN, "Elemental", "DPS", SpellGlyph.CHAIN_LIGHTNING, "Flame Shock -> Lava Burst -> Lightning Bolt -> Chain Lightning + Fire Nova"),
-    SHAMAN_RESTORATION(WowClassPreset.SHAMAN, "Restoration", "HEAL", SpellGlyph.CHAIN_HEAL, "Chain Heal -> Riptide -> Healing Wave -> Nature's Swiftness + Mana Tide"),
+    SHAMAN_ENHANCEMENT(WowClassPreset.SHAMAN, "Enhancement", "DPS", SpellGlyph.STORMSTRIKE, "Stormstrike -> Flame/Earth Shock -> 5x Maelstrom Lightning + Rage of Farseer"),
+    SHAMAN_ELEMENTAL(WowClassPreset.SHAMAN, "Elemental", "DPS", SpellGlyph.CHAIN_LIGHTNING, "Lightning Bolt -> Chain Lightning -> Elemental Mastery -> Flame/Earth Shock"),
+    SHAMAN_RESTORATION(WowClassPreset.SHAMAN, "Restoration", "HEAL", SpellGlyph.CHAIN_HEAL, "Call of Elements -> Water Shield -> Riptide -> Chain Heal + Nature's Swift"),
 
     // Warlock (WoW Forever: Affliction, Destruction, Demonology)
-    WARLOCK_AFFLICTION(WowClassPreset.WARLOCK, "Affliction", "DPS", SpellGlyph.WRACK, "Corruption -> Bane of Agony -> Siphon Life -> Wrack channel + Nightfall"),
-    WARLOCK_DESTRUCTION(WowClassPreset.WARLOCK, "Destruction", "DPS", SpellGlyph.INCINERATE, "Immolate -> Conflagrate -> Chaos Bolt -> Incinerate -> Shadowburn"),
-    WARLOCK_DEMONOLOGY(WowClassPreset.WARLOCK, "Demonology", "DPS", SpellGlyph.DEMONIC_SACRIFICE, "Demonic Sacrifice / Soul Link -> Corruption -> Shadow Bolt + Pet Control"),
+    WARLOCK_AFFLICTION(WowClassPreset.WARLOCK, "Affliction", "DPS", SpellGlyph.WRACK, "Corruption -> Bane of Agony -> Siphon Life -> Wrack channel + Nightfall Bolt"),
+    WARLOCK_DESTRUCTION(WowClassPreset.WARLOCK, "Destruction", "DPS", SpellGlyph.INCINERATE, "Immolate -> Conflagrate -> Incinerate -> Shadowburn / Soul Fire + Rain of Fire"),
+    WARLOCK_DEMONOLOGY(WowClassPreset.WARLOCK, "Demonology", "DPS", SpellGlyph.SOUL_LINK, "Soul Link -> Corruption -> Immolate -> Shadow Bolt + Pet Control & Fel Dom"),
 
     // Druid (WoW Forever: Feral Cat, Feral Bear, Balance, Restoration)
-    DRUID_FERAL_CAT(WowClassPreset.DRUID, "Feral Cat", "DPS", SpellGlyph.SHRED, "Prowl -> Shred -> Rip -> Primal Bite in Cat Form"),
-    DRUID_FERAL_BEAR(WowClassPreset.DRUID, "Feral Bear", "TANK", SpellGlyph.LACERATE, "Bear Form -> Lacerate -> Maul -> Barkskin + Frenzied Regeneration"),
+    DRUID_FERAL_CAT(WowClassPreset.DRUID, "Feral Cat", "DPS", SpellGlyph.SHRED, "Rake -> Shred -> 5CP Rip -> Ferocious Bite + Shifting Power energy refill"),
+    DRUID_FERAL_BEAR(WowClassPreset.DRUID, "Feral Bear", "TANK", SpellGlyph.PRIMAL_BITE, "Primal Bite -> 5x Lacerate -> Maul -> Swipe / Demo Roar + Barkskin"),
     DRUID_BALANCE(WowClassPreset.DRUID, "Balance", "DPS", SpellGlyph.STARFIRE, "Moonfire -> Insect Swarm -> Eclipse Wrath / Starfire in Moonkin Form"),
-    DRUID_RESTORATION(WowClassPreset.DRUID, "Restoration", "HEAL", SpellGlyph.BLOOM, "Rejuvenation -> Wild Growth -> Swiftmend -> Bloom + Regrowth"),
+    DRUID_RESTORATION(WowClassPreset.DRUID, "Restoration", "HEAL", SpellGlyph.WILD_GROWTH, "Rejuvenation -> Wild Growth -> Swiftmend -> Regrowth + Nature's Swift / Tranq"),
     ;
 
     val fullTitle: String

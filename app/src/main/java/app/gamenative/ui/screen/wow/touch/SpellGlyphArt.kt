@@ -165,6 +165,10 @@ fun SpellGlyphIcon(
             SpellGlyph.TAUNT -> drawTaunt(cx, cy, s, stroke, thinStroke)
             SpellGlyph.SHIELD_WALL -> drawShieldWall(cx, cy, s, stroke, thinStroke)
             SpellGlyph.BERSERKER_RAGE -> drawBerserkerRage(cx, cy, s, stroke, thinStroke)
+            SpellGlyph.SLAM -> drawSlam(cx, cy, s, stroke, thinStroke)
+            SpellGlyph.BLOODRAGE -> drawBloodrage(cx, cy, s, stroke, thinStroke)
+            SpellGlyph.DEATH_WISH -> drawDeathWish(cx, cy, s, stroke, thinStroke)
+            SpellGlyph.CONCUSSION_BLOW -> drawConcussionBlow(cx, cy, s, stroke, thinStroke)
 
             // Mage, Paladin, Hunter (SpellGlyphArtCasters.kt)
             SpellGlyph.ARCANE_BLAST,
@@ -194,7 +198,9 @@ fun SpellGlyphIcon(
             SpellGlyph.HOLY_SHOCK,
             SpellGlyph.EXORCISM,
             SpellGlyph.SEAL_OF_COMMAND,
+            SpellGlyph.SEAL_OF_RIGHTEOUSNESS,
             SpellGlyph.SEAL_OF_FURY,
+            SpellGlyph.RIGHTEOUS_FURY,
             SpellGlyph.FLASH_OF_LIGHT,
             SpellGlyph.LIGHTS_VIGIL,
             SpellGlyph.DIVINE_SHIELD,
@@ -210,6 +216,8 @@ fun SpellGlyphIcon(
             SpellGlyph.WYVERN_STING,
             SpellGlyph.BESTIAL_WRATH,
             SpellGlyph.KILL_COMMAND,
+            SpellGlyph.INTIMIDATION,
+            SpellGlyph.TRUESHOT_AURA,
             SpellGlyph.RAPID_FIRE,
             SpellGlyph.HUNTERS_MARK,
             SpellGlyph.RAPTOR_STRIKE,
@@ -236,6 +244,9 @@ fun SpellGlyphIcon(
             SpellGlyph.SW_PAIN,
             SpellGlyph.SW_DEATH,
             SpellGlyph.VAMPIRIC_TOUCH,
+            SpellGlyph.DEVOURING_PLAGUE,
+            SpellGlyph.VAMPIRIC_EMBRACE,
+            SpellGlyph.HOLY_FIRE,
             SpellGlyph.PSYCHIC_SCREAM,
             SpellGlyph.FADE,
             SpellGlyph.CHAIN_LIGHTNING,
@@ -255,6 +266,11 @@ fun SpellGlyphIcon(
             SpellGlyph.TOTEM_EARTH,
             SpellGlyph.GHOST_WOLF,
             SpellGlyph.LIGHTNING_SHIELD,
+            SpellGlyph.RAGE_OF_FARSEER,
+            SpellGlyph.WATER_SHIELD,
+            SpellGlyph.CALL_OF_ELEMENTS,
+            SpellGlyph.FIRE_NOVA,
+            SpellGlyph.ELEMENTAL_MASTERY,
             SpellGlyph.WRACK,
             SpellGlyph.CORRUPTION,
             SpellGlyph.BANE_OF_AGONY,
@@ -272,6 +288,9 @@ fun SpellGlyphIcon(
             SpellGlyph.DEMONIC_SACRIFICE,
             SpellGlyph.SOUL_LINK,
             SpellGlyph.HELLFIRE,
+            SpellGlyph.SOUL_FIRE,
+            SpellGlyph.RAIN_OF_FIRE,
+            SpellGlyph.BANE_OF_HAVOC,
             SpellGlyph.WRATH,
             SpellGlyph.STARFIRE,
             SpellGlyph.MOONFIRE,
@@ -294,6 +313,12 @@ fun SpellGlyphIcon(
             SpellGlyph.ENTANGLING_ROOTS,
             SpellGlyph.CAT_FORM,
             SpellGlyph.BEAR_FORM,
+            SpellGlyph.RAKE,
+            SpellGlyph.FEROCIOUS_BITE,
+            SpellGlyph.SHIFTING_POWER,
+            SpellGlyph.SWIPE,
+            SpellGlyph.FAERIE_FIRE,
+            SpellGlyph.TRANQUILITY,
             -> drawHybridOrDarkGlyph(glyph, cx, cy, s, highlight, accent, stroke, thinStroke)
         }
     }
@@ -1304,4 +1329,39 @@ private fun DrawScope.drawBerserkerRage(cx: Float, cy: Float, s: Float, stroke: 
     drawFlame(cx, cy, s * 0.96f, ArtFireCore, ArtCrimsonBright)
     drawCircle(ArtGoldBright, s * 0.055f, Offset(cx - s * 0.09f, cy + s * 0.04f))
     drawCircle(ArtGoldBright, s * 0.055f, Offset(cx + s * 0.09f, cy + s * 0.04f))
+}
+
+private fun DrawScope.drawSlam(cx: Float, cy: Float, s: Float, stroke: Stroke, thin: Stroke) {
+    // Heavy two-handed war-mace slamming straight down into an amber shockwave crater
+    drawLine(ArtGoldDeep, Offset(cx, cy - s * 0.36f), Offset(cx, cy + s * 0.06f), stroke.width, StrokeCap.Round)
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(Color.White, ArtSteelMid, ArtSteelDark)),
+        topLeft = Offset(cx - s * 0.24f, cy - s * 0.14f),
+        size = Size(s * 0.48f, s * 0.22f),
+        cornerRadius = CornerRadius(s * 0.06f),
+    )
+    drawOval(ArtFireMid, Offset(cx - s * 0.34f, cy + s * 0.14f), Size(s * 0.68f, s * 0.18f), style = stroke)
+    drawSparkle(cx, cy + s * 0.14f, s * 0.12f, ArtGoldBright)
+}
+
+private fun DrawScope.drawBloodrage(cx: Float, cy: Float, s: Float, stroke: Stroke, thin: Stroke) {
+    // Crimson blood droplet erupting with jagged golden rage sparks
+    drawDroplet(cx, cy + s * 0.02f, s * 0.26f, ArtCrimsonBright, ArtCrimsonDeep)
+    drawArc(ArtFireCore, -145f, 110f, false, Offset(cx - s * 0.34f, cy - s * 0.34f), Size(s * 0.68f, s * 0.68f), style = thin)
+    drawSparkle(cx - s * 0.22f, cy - s * 0.18f, s * 0.10f, ArtGoldBright)
+    drawSparkle(cx + s * 0.22f, cy - s * 0.18f, s * 0.10f, ArtFireMid)
+}
+
+private fun DrawScope.drawDeathWish(cx: Float, cy: Float, s: Float, stroke: Stroke, thin: Stroke) {
+    // Crimson-violet fiery berserker skull radiating wild battle energy
+    drawFlame(cx, cy - s * 0.04f, s * 0.96f, ArtFireMid, ArtCrimsonDeep)
+    drawSkullBase(cx, cy + s * 0.06f, s * 0.66f, Color.White, ArtGoldBright)
+}
+
+private fun DrawScope.drawConcussionBlow(cx: Float, cy: Float, s: Float, stroke: Stroke, thin: Stroke) {
+    // Armored war-gauntlet impact star with twin golden stun swirl rings
+    drawArc(ArtGoldBright, 15f, 250f, false, Offset(cx - s * 0.32f, cy - s * 0.32f), Size(s * 0.64f, s * 0.36f), style = thin)
+    drawStar(cx, cy + s * 0.08f, s * 0.24f, s * 0.10f, 6, Color.White, ArtGoldBright)
+    drawSparkle(cx - s * 0.24f, cy - s * 0.18f, s * 0.09f, ArtFrostBright)
+    drawSparkle(cx + s * 0.24f, cy - s * 0.18f, s * 0.09f, ArtGoldBright)
 }

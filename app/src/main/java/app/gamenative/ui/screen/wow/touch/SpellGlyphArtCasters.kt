@@ -440,6 +440,34 @@ internal fun DrawScope.drawCasterOrRangerGlyph(
             drawCircle(ArtGoldBright, s * 0.055f, Offset(cx, cy - s * 0.32f))
             drawCircle(ArtGoldBright, s * 0.055f, Offset(cx + s * 0.22f, cy - s * 0.24f))
         }
+        SpellGlyph.SEAL_OF_RIGHTEOUSNESS -> {
+            // Radiant golden holy seal disc with righteous sunburst cross
+            drawCircle(Brush.radialGradient(listOf(Color.White, ArtHolyBright, ArtGoldDeep), Offset(cx, cy), s * 0.34f), s * 0.32f, Offset(cx, cy))
+            drawCircle(Color.White, s * 0.32f, Offset(cx, cy), style = thin)
+            drawLine(ArtInk.copy(alpha = 0.7f), Offset(cx, cy - s * 0.20f), Offset(cx, cy + s * 0.20f), stroke.width, StrokeCap.Round)
+            drawLine(ArtInk.copy(alpha = 0.7f), Offset(cx - s * 0.16f, cy - s * 0.04f), Offset(cx + s * 0.16f, cy - s * 0.04f), stroke.width, StrokeCap.Round)
+        }
+        SpellGlyph.RIGHTEOUS_FURY -> {
+            // Blazing golden-crimson righteous flame crown over tank shield
+            drawFlame(cx, cy - s * 0.04f, s * 0.94f, ArtHolyBright, ArtFireMid)
+            drawShieldBase(cx, cy + s * 0.10f, s * 0.56f, ArtGoldBright, ArtGoldDeep, Color.White, thin)
+        }
+        SpellGlyph.INTIMIDATION -> {
+            // Ferocious glowing beast eyes with red shock-stun bolt
+            drawCircle(Brush.radialGradient(listOf(ArtCrimsonBright.copy(alpha = 0.55f), Color.Transparent), Offset(cx, cy), s * 0.40f), s * 0.40f, Offset(cx, cy))
+            drawOval(ArtGoldBright, Offset(cx - s * 0.28f, cy - s * 0.14f), Size(s * 0.22f, s * 0.12f))
+            drawOval(ArtGoldBright, Offset(cx + s * 0.06f, cy - s * 0.14f), Size(s * 0.22f, s * 0.12f))
+            drawCircle(ArtCrimsonDeep, s * 0.045f, Offset(cx - s * 0.16f, cy - s * 0.08f))
+            drawCircle(ArtCrimsonDeep, s * 0.045f, Offset(cx + s * 0.16f, cy - s * 0.08f))
+            drawStar(cx, cy + s * 0.20f, s * 0.14f, s * 0.06f, 5, Color.White, ArtFireMid)
+        }
+        SpellGlyph.TRUESHOT_AURA -> {
+            // Golden precision bullseye rings pierced by an arrow shaft
+            drawCircle(ArtGoldBright, s * 0.34f, Offset(cx, cy), style = thin)
+            drawCircle(ArtNatureBright, s * 0.20f, Offset(cx, cy), style = thin)
+            drawCircle(Color.White, s * 0.07f, Offset(cx, cy))
+            drawLine(ArtGoldBright, Offset(cx - s * 0.32f, cy + s * 0.32f), Offset(cx + s * 0.28f, cy - s * 0.28f), stroke.width * 0.85f, StrokeCap.Round)
+        }
         else -> Unit
     }
 }

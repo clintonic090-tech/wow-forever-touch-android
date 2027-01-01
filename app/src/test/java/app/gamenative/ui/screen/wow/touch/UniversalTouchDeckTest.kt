@@ -399,21 +399,48 @@ class UniversalTouchDeckTest {
         fun labelsOf(cls: WowClassPreset): Set<String> =
             TouchSpellPresets.classAbilityCatalog(cls).map { it.label }.toSet()
 
-        assertTrue(labelsOf(WowClassPreset.ROGUE).containsAll(listOf("Sinister", "Slice Dice", "Eviscerate", "Mutilate", "Death Mark", "Shank", "Envenom", "Hemorrhage", "Ghostly")))
-        assertTrue(labelsOf(WowClassPreset.WARRIOR).containsAll(listOf("Mortal Str", "Bloodthrst", "Shield Slm", "Victory R", "Sweeping")))
+        assertTrue(labelsOf(WowClassPreset.ROGUE).containsAll(listOf("Sinister", "Slice Dice", "Eviscerate", "Mutilate", "Death Mark", "Shank", "Hemorrhage", "Ghostly")))
+        assertFalse("Envenom does not exist in WoW Forever", labelsOf(WowClassPreset.ROGUE).contains("Envenom"))
+        assertTrue(labelsOf(WowClassPreset.WARRIOR).containsAll(listOf("Mortal Str", "Bloodthrst", "Shield Slm", "Victory R", "Slam", "Death Wish", "Conc Blow")))
         assertTrue(labelsOf(WowClassPreset.MAGE).containsAll(listOf("Arc Blast", "Arc Wrath", "Frostfire", "Ice Lance", "Decipher")))
-        assertTrue(labelsOf(WowClassPreset.PALADIN).containsAll(listOf("Holy Strk", "Unsealed", "Seal Fury", "Lgt Vigil", "Consecrate")))
-        assertTrue(labelsOf(WowClassPreset.HUNTER).containsAll(listOf("Summ Hawk", "Sniper Sht", "Kill Cmd", "Raptor Str", "Mongoose")))
-        assertTrue(labelsOf(WowClassPreset.PRIEST).containsAll(listOf("Penance", "Pr Mending", "SW: Death", "Vamp Touch", "Shadowform")))
-        assertTrue(labelsOf(WowClassPreset.SHAMAN).containsAll(listOf("Stormstrk", "Lava Lash", "Lava Burst", "Riptide", "Chain Heal")))
-        assertTrue(labelsOf(WowClassPreset.WARLOCK).containsAll(listOf("Wrack", "Incinerate", "Conflag", "Chaos Bolt", "Demon Sac", "Soul Link")))
-        assertTrue(labelsOf(WowClassPreset.DRUID).containsAll(listOf("Shred", "Rip", "Primal Bt", "Lacerate", "Bloom", "Wild Grwth", "Starfire")))
+        assertTrue(labelsOf(WowClassPreset.PALADIN).containsAll(listOf("Holy Strk", "Seal Cmd", "Seal Right", "Seal Fury", "Right Fury", "Lgt Vigil", "Consecrate")))
+        assertTrue(labelsOf(WowClassPreset.HUNTER).containsAll(listOf("Summ Hawk", "Sniper Sht", "Aimed Shot", "Intimidate", "Raptor Str", "Mongoose")))
+        assertTrue(labelsOf(WowClassPreset.PRIEST).containsAll(listOf("Penance", "Pr Mending", "Dev Plague", "SW: Death", "Vamp Emb", "Holy Fire", "Shadowform")))
+        assertFalse("Vampiric Touch does not exist in WoW Forever", labelsOf(WowClassPreset.PRIEST).contains("Vamp Touch"))
+        assertTrue(labelsOf(WowClassPreset.SHAMAN).containsAll(listOf("Stormstrk", "Rage Fars", "Elem Mast", "Fire Nova", "Riptide", "Water Shld", "Call Elem", "Chain Heal")))
+        assertFalse("Lava Burst was removed in WoW Forever", labelsOf(WowClassPreset.SHAMAN).contains("Lava Burst"))
+        assertFalse("Lava Lash is not in WoW Forever", labelsOf(WowClassPreset.SHAMAN).contains("Lava Lash"))
+        assertTrue(labelsOf(WowClassPreset.WARLOCK).containsAll(listOf("Wrack", "Incinerate", "Conflag", "Shadowburn", "Soul Fire", "Rain Fire", "Demon Sac", "Soul Link")))
+        assertFalse("Chaos Bolt does not exist in WoW Forever", labelsOf(WowClassPreset.WARLOCK).contains("Chaos Bolt"))
+        assertTrue(labelsOf(WowClassPreset.DRUID).containsAll(listOf("Shred", "Rake", "Rip", "Feroc Bite", "Shift Pwr", "Primal Bt", "Lacerate", "Swipe", "Wild Grwth", "Starfire")))
 
-        // Verify Combat Rogue default Bar 1 puts Sinister Strike on Hero Slot 1 + Slice & Dice + Eviscerate + Kick + Kidney + Evasion
+        // Spec-exclusivity regression guards (Wowhead WoW Forever audit)
+        fun bar1Labels(spec: WowSpecPreset): Set<String> =
+            TouchDeckConfig().withClassAndSpec(spec.wowClass, spec).resolvedSpellsForPage(0).map { it.label }.toSet()
+
+        // Rogue: Death Mark is Subtlety-only; Mutilate is Assassination-only; Shank is on all 3 specs
+        assertFalse("Death Mark must NOT be in Assassination", bar1Labels(WowSpecPreset.ROGUE_ASSASSINATION).contains("Death Mark"))
+        assertTrue("Death Mark must be in Subtlety", bar1Labels(WowSpecPreset.ROGUE_SUBTLETY).contains("Death Mark"))
+        assertTrue("Mutilate must be in Assassination", bar1Labels(WowSpecPreset.ROGUE_ASSASSINATION).contains("Mutilate"))
+        assertTrue("Shank must be in Combat", bar1Labels(WowSpecPreset.ROGUE_COMBAT).contains("Shank"))
+        assertTrue("Shank must be in Assassination", bar1Labels(WowSpecPreset.ROGUE_ASSASSINATION).contains("Shank"))
+        assertTrue("Shank must be in Subtlety", bar1Labels(WowSpecPreset.ROGUE_SUBTLETY).contains("Shank"))
+
+        // Mage: Fire-only Pyroblast must NOT be in Arcane Bar 1
+        assertFalse("Pyroblast must NOT be in Arcane", bar1Labels(WowSpecPreset.MAGE_ARCANE).contains("Pyroblast"))
+
+        // Druid: Primal Bite is Bear-only; Cat uses Ferocious Bite + Rake + Shifting Power; Restoration has no passive Bloom button
+        assertFalse("Primal Bite is Bear-only, not Cat", bar1Labels(WowSpecPreset.DRUID_FERAL_CAT).contains("Primal Bt"))
+        assertTrue("Primal Bite must be in Feral Bear", bar1Labels(WowSpecPreset.DRUID_FERAL_BEAR).contains("Primal Bt"))
+        assertTrue("Ferocious Bite must be in Feral Cat", bar1Labels(WowSpecPreset.DRUID_FERAL_CAT).contains("Feroc Bite"))
+        assertFalse("Bloom is a passive talent, not an active Resto button", bar1Labels(WowSpecPreset.DRUID_RESTORATION).contains("Bloom"))
+
+        // Verify Combat Rogue default Bar 1 puts Sinister Strike on Hero Slot 1 + Slice & Dice + Eviscerate + Shank + Kick + Kidney + Evasion
         val combatBar1 = TouchDeckConfig().withClassAndSpec(WowClassPreset.ROGUE, WowSpecPreset.ROGUE_COMBAT).resolvedSpellsForPage(0)
         assertEquals("Sinister", combatBar1[0].label)
         assertEquals("Slice Dice", combatBar1[1].label)
         assertEquals("Eviscerate", combatBar1[2].label)
+        assertEquals("Shank", combatBar1[3].label)
         assertTrue(combatBar1.any { it.label == "Kick" })
         assertTrue(combatBar1.any { it.label == "Kidney" })
         assertTrue(combatBar1.any { it.label == "Evasion" })

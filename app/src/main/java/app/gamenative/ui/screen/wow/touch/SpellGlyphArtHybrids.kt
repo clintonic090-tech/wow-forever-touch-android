@@ -575,6 +575,130 @@ internal fun DrawScope.drawHybridOrDarkGlyph(
             drawCircle(ArtGoldBright, s * 0.04f, Offset(cx + s * 0.09f, cy - s * 0.04f))
             drawCircle(ArtInk, s * 0.06f, Offset(cx, cy + s * 0.10f))
         }
+        SpellGlyph.DEVOURING_PLAGUE -> {
+            // Virulent violet-emerald plague skull oozing toxic miasma rings
+            drawCircle(Brush.radialGradient(listOf(ArtFelBright.copy(alpha = 0.50f), Color.Transparent), Offset(cx, cy), s * 0.40f), s * 0.40f, Offset(cx, cy))
+            drawSkullBase(cx, cy - s * 0.02f, s * 0.72f, ArtShadowBright, ArtFelBright)
+            drawDroplet(cx - s * 0.22f, cy + s * 0.24f, s * 0.09f, ArtFelBright, ArtFelDeep)
+            drawDroplet(cx + s * 0.22f, cy + s * 0.22f, s * 0.08f, ArtShadowBright, ArtShadowDeep)
+        }
+        SpellGlyph.VAMPIRIC_EMBRACE -> {
+            // Crimson-violet shadow wings embracing a glowing heart orb
+            drawArc(ArtShadowBright, 110f, 140f, false, Offset(cx - s * 0.36f, cy - s * 0.26f), Size(s * 0.40f, s * 0.52f), style = stroke)
+            drawArc(ArtShadowBright, -70f, 140f, false, Offset(cx - s * 0.04f, cy - s * 0.26f), Size(s * 0.40f, s * 0.52f), style = stroke)
+            drawCircle(Brush.radialGradient(listOf(Color.White, ArtCrimsonBright, ArtShadowDeep), Offset(cx, cy), s * 0.18f), s * 0.16f, Offset(cx, cy))
+        }
+        SpellGlyph.HOLY_FIRE -> {
+            // Searing pillar of golden-white celestial flame descending from above
+            drawLine(ArtHolyBright, Offset(cx, cy - s * 0.36f), Offset(cx, cy + s * 0.08f), stroke.width * 1.4f, StrokeCap.Round)
+            drawFlame(cx, cy + s * 0.04f, s * 0.84f, Color.White, ArtGoldBright)
+        }
+        SpellGlyph.RAGE_OF_FARSEER -> {
+            // Electrified storm-spirit wolf totem blazing with golden lightning
+            drawCircle(Brush.radialGradient(listOf(ArtFrostBright.copy(alpha = 0.55f), Color.Transparent), Offset(cx, cy), s * 0.42f), s * 0.42f, Offset(cx, cy))
+            drawLightning(cx - s * 0.14f, cy, s * 0.72f, Color.White, ArtGoldBright)
+            drawLightning(cx + s * 0.14f, cy, s * 0.72f, ArtFrostBright, ArtFrostMid)
+            drawStar(cx, cy, s * 0.18f, s * 0.07f, 4, Color.White, ArtGoldBright)
+        }
+        SpellGlyph.WATER_SHIELD -> {
+            // Three orbiting luminous aqua water droplets around a frost shield orb
+            drawCircle(Brush.radialGradient(listOf(Color.White, ArtFrostBright, ArtFrostDeep), Offset(cx, cy), s * 0.22f), s * 0.20f, Offset(cx, cy))
+            drawCircle(ArtFrostBright.copy(alpha = 0.7f), s * 0.34f, Offset(cx, cy), style = thin)
+            drawDroplet(cx, cy - s * 0.30f, s * 0.09f, Color.White, ArtFrostMid)
+            drawDroplet(cx - s * 0.26f, cy + s * 0.20f, s * 0.09f, ArtFrostBright, ArtFrostDeep)
+            drawDroplet(cx + s * 0.26f, cy + s * 0.20f, s * 0.09f, ArtFrostBright, ArtFrostDeep)
+        }
+        SpellGlyph.CALL_OF_ELEMENTS -> {
+            // Four-element shaman ring (Fire top, Water right, Earth bottom, Air left)
+            drawCircle(ArtGoldBright.copy(alpha = 0.65f), s * 0.28f, Offset(cx, cy), style = thin)
+            drawCircle(ArtFireMid, s * 0.10f, Offset(cx, cy - s * 0.26f))
+            drawCircle(ArtFrostBright, s * 0.10f, Offset(cx + s * 0.26f, cy))
+            drawCircle(ArtNatureBright, s * 0.10f, Offset(cx, cy + s * 0.26f))
+            drawCircle(Color.White, s * 0.10f, Offset(cx - s * 0.26f, cy))
+            drawSparkle(cx, cy, s * 0.13f, ArtGoldBright)
+        }
+        SpellGlyph.FIRE_NOVA -> {
+            // Explosive molten starburst radiating flame tongues outward
+            drawStar(cx, cy, s * 0.38f, s * 0.16f, 8, ArtFireCore, ArtFireMid)
+            drawCircle(Color.White, s * 0.12f, Offset(cx, cy))
+        }
+        SpellGlyph.ELEMENTAL_MASTERY -> {
+            // Radiant storm-and-fire elemental cyclone crest
+            drawArc(ArtFrostBright, -30f, 150f, false, Offset(cx - s * 0.34f, cy - s * 0.34f), Size(s * 0.68f, s * 0.68f), style = stroke)
+            drawArc(ArtFireMid, 150f, 150f, false, Offset(cx - s * 0.34f, cy - s * 0.34f), Size(s * 0.68f, s * 0.68f), style = stroke)
+            drawLightning(cx, cy, s * 0.64f, Color.White, ArtGoldBright)
+        }
+        SpellGlyph.SOUL_FIRE -> {
+            // Blazing violet-edged inferno meteor fueled by a soul shard
+            drawFlame(cx, cy, s * 0.96f, ArtFireCore, ArtFireMid)
+            val shard = Path().apply {
+                moveTo(cx, cy - s * 0.14f); lineTo(cx + s * 0.12f, cy + s * 0.06f); lineTo(cx, cy + s * 0.24f); lineTo(cx - s * 0.12f, cy + s * 0.06f); close()
+            }
+            drawPath(shard, brush = Brush.verticalGradient(listOf(Color.White, ArtShadowBright, ArtShadowDeep)))
+        }
+        SpellGlyph.RAIN_OF_FIRE -> {
+            // Three falling blazing green-orange fire meteors streaking diagonally
+            for (i in -1..1) {
+                val ox = cx + i * s * 0.20f
+                val oy = cy + (if (i == 0) s * 0.08f else -s * 0.04f)
+                drawLine(ArtFireCore, Offset(ox + s * 0.12f, oy - s * 0.22f), Offset(ox - s * 0.06f, oy + s * 0.12f), stroke.width * 0.85f, StrokeCap.Round)
+                drawCircle(ArtFireMid, s * 0.075f, Offset(ox - s * 0.06f, oy + s * 0.14f))
+            }
+        }
+        SpellGlyph.BANE_OF_HAVOC -> {
+            // Twin linked crimson-purple chaos runes echoing across two targets
+            drawLine(ArtShadowBright, Offset(cx - s * 0.22f, cy), Offset(cx + s * 0.22f, cy), stroke.width, StrokeCap.Round)
+            drawCircle(ArtCrimsonBright, s * 0.14f, Offset(cx - s * 0.22f, cy))
+            drawCircle(ArtShadowBright, s * 0.14f, Offset(cx + s * 0.22f, cy))
+            drawSparkle(cx, cy, s * 0.12f, ArtGoldBright)
+        }
+        SpellGlyph.RAKE -> {
+            // Three sharp parallel crimson cat-claw bleed slashes
+            for (i in -1..1) {
+                val shift = i * s * 0.16f
+                drawLine(ArtCrimsonBright, Offset(cx - s * 0.24f + shift, cy - s * 0.26f), Offset(cx + s * 0.14f + shift, cy + s * 0.26f), stroke.width * 0.9f, StrokeCap.Round)
+            }
+            drawDroplet(cx + s * 0.20f, cy + s * 0.24f, s * 0.08f, ArtCrimsonBright, ArtCrimsonDeep)
+        }
+        SpellGlyph.FEROCIOUS_BITE -> {
+            // Savage golden-crimson sabertooth jaws clamping shut
+            val topJaw = Path().apply {
+                moveTo(cx - s * 0.30f, cy - s * 0.24f); lineTo(cx - s * 0.14f, cy - s * 0.02f); lineTo(cx, cy - s * 0.22f)
+                lineTo(cx + s * 0.14f, cy - s * 0.02f); lineTo(cx + s * 0.30f, cy - s * 0.24f); close()
+            }
+            val botJaw = Path().apply {
+                moveTo(cx - s * 0.26f, cy + s * 0.26f); lineTo(cx - s * 0.10f, cy + s * 0.04f); lineTo(cx, cy + s * 0.24f)
+                lineTo(cx + s * 0.10f, cy + s * 0.04f); lineTo(cx + s * 0.26f, cy + s * 0.26f); close()
+            }
+            drawPath(topJaw, brush = Brush.verticalGradient(listOf(Color.White, ArtGoldBright)))
+            drawPath(botJaw, brush = Brush.verticalGradient(listOf(ArtFireMid, ArtCrimsonBright)))
+        }
+        SpellGlyph.SHIFTING_POWER -> {
+            // Swirling emerald-gold feral energy refill spiral
+            drawArc(ArtNatureBright, 0f, 240f, false, Offset(cx - s * 0.34f, cy - s * 0.34f), Size(s * 0.68f, s * 0.68f), style = stroke)
+            drawArc(ArtGoldBright, 160f, 210f, false, Offset(cx - s * 0.20f, cy - s * 0.20f), Size(s * 0.40f, s * 0.40f), style = thin)
+            drawSparkle(cx, cy, s * 0.15f, Color.White)
+        }
+        SpellGlyph.SWIPE -> {
+            // Wide sweeping 3-claw golden-amber bear cleave arc
+            drawArc(ArtFireCore, 190f, 150f, false, Offset(cx - s * 0.34f, cy - s * 0.28f), Size(s * 0.68f, s * 0.56f), style = stroke)
+            drawArc(ArtGoldBright, 200f, 130f, false, Offset(cx - s * 0.24f, cy - s * 0.16f), Size(s * 0.48f, s * 0.42f), style = thin)
+            drawArc(ArtCrimsonBright, 210f, 110f, false, Offset(cx - s * 0.14f, cy - s * 0.04f), Size(s * 0.28f, s * 0.28f), style = thin)
+        }
+        SpellGlyph.FAERIE_FIRE -> {
+            // Ethereal lavender-violet starlight glow wisp
+            drawCircle(Brush.radialGradient(listOf(Color.White, ArtArcaneBright, Color.Transparent), Offset(cx, cy), s * 0.38f), s * 0.38f, Offset(cx, cy))
+            drawStar(cx, cy, s * 0.28f, s * 0.10f, 4, Color.White, ArtArcaneMid)
+            drawCircle(ArtArcaneBright, s * 0.05f, Offset(cx - s * 0.24f, cy - s * 0.18f))
+            drawCircle(ArtArcaneBright, s * 0.05f, Offset(cx + s * 0.24f, cy + s * 0.18f))
+        }
+        SpellGlyph.TRANQUILITY -> {
+            // Serene emerald-gold rain of healing blossoms
+            drawArc(ArtNatureBright, 190f, 160f, false, Offset(cx - s * 0.34f, cy - s * 0.30f), Size(s * 0.68f, s * 0.36f), style = stroke)
+            drawDroplet(cx - s * 0.20f, cy + s * 0.10f, s * 0.10f, ArtNatureBright, ArtNatureDeep)
+            drawDroplet(cx, cy + s * 0.20f, s * 0.12f, Color.White, ArtNatureBright)
+            drawDroplet(cx + s * 0.20f, cy + s * 0.10f, s * 0.10f, ArtHolyBright, ArtGoldMid)
+        }
         else -> Unit
     }
 }
